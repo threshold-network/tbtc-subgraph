@@ -12,6 +12,7 @@ import {
     GovernanceTransferred,
     Initialized,
     LegacyFraudChallengeMigrated,
+    LegacyWalletCreationDisabledUpdated,
     LifecycleRouterSet,
     MovedFundsSweepTimedOut,
     MovedFundsSwept,
@@ -21,6 +22,9 @@ import {
     MovingFundsParametersUpdated,
     MovingFundsTimedOut,
     MovingFundsTimeoutReset,
+    MultisigEmergencyRecoveryReconciled,
+    MultisigMovingFundsTargetsEnabledUpdated,
+    MultisigWalletRegistryUpdated,
     NewFrostWalletRegistered,
     NewWalletRegistered,
     NewWalletRegisteredV2,
@@ -44,8 +48,15 @@ import {
 } from "../generated/Bridge/Bridge"
 
 
-import {BigInt, ByteArray, Bytes, crypto, ethereum, log} from '@graphprotocol/graph-ts'
-import {BridgeState, Wallet, WalletSchemeChange} from "../generated/schema"
+import {Address, BigInt, ByteArray, Bytes, crypto, ethereum, log} from '@graphprotocol/graph-ts'
+import {
+    BridgeState,
+    MultisigEmergencyRecovery,
+    MultisigWallet,
+    Wallet,
+    WalletSchemeChange
+} from "../generated/schema"
+import {MultisigWalletRegistry as MultisigWalletRegistryTemplate} from "../generated/templates"
 import {
     getOrCreateDeposit,
     getOrCreateRedemption,
@@ -89,6 +100,8 @@ function getOrCreateBridgeState(): BridgeState {
         // default value is correct for any pre-#439 historical record
         // since the only available scheme then was ECDSA.
         state.currentScheme = SCHEME_ECDSA
+        state.legacyWalletCreationDisabled = false
+        state.multisigMovingFundsTargetsEnabled = false
     }
     return state as BridgeState
 }
@@ -115,6 +128,7 @@ function saveWalletRegistration(
     wallet.registeredAtBlock = event.block.number
     wallet.transactionHash = event.transaction.hash
     wallet.scheme = scheme
+    wallet.isMultisig = false
     wallet.save()
 
     // The C-2 PR (#439) does NOT include the `ecdsaWalletCount`
@@ -300,6 +314,25 @@ export function handleMovingFundsTimeoutReset(
 
 export function handleNewWalletRegistered(event: NewWalletRegistered): void {
     let walletID = deriveLegacyWalletID(event.params.walletPubKeyHash)
+    // MultisigWalletRegistry.registerWallet emits MultisigWalletRegistered
+    // before calling Bridge.registerMultisigWallet (which emits NewWalletRegistered).
+    // Preserve the multisig Wallet record instead of overwriting it as ECDSA.
+    let existing = Wallet.load(walletID)
+    if (existing != null && existing.isMultisig) {
+        log.info(
+            "Bridge NewWalletRegistered walletID={} already indexed as multisig wallet; preserving multisig fields",
+            [walletID.toHexString()]
+        )
+        return
+    }
+    if (MultisigWallet.load(event.params.walletPubKeyHash) != null) {
+        log.info(
+            "Bridge NewWalletRegistered walletPubKeyHash={} matches MultisigWallet; skipping ECDSA overwrite",
+            [event.params.walletPubKeyHash.toHexString()]
+        )
+        return
+    }
+
     saveWalletRegistration(
         walletID,
         event.params.ecdsaWalletID,
@@ -684,4 +717,68 @@ export function handleWalletParametersUpdated(
 }
 
 export function handleWalletTerminated(event: WalletTerminated): void {
+}
+
+export function handleMultisigWalletRegistryUpdated(
+    event: MultisigWalletRegistryUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    let newRegistry = event.params.newRegistry
+    state.multisigWalletRegistry = newRegistry as Bytes
+    state.save()
+
+    if (!newRegistry.equals(Address.zero())) {
+        MultisigWalletRegistryTemplate.create(newRegistry)
+    }
+
+    log.info("Bridge MultisigWalletRegistryUpdated newRegistry={}", [
+        newRegistry.toHexString()
+    ])
+}
+
+export function handleLegacyWalletCreationDisabledUpdated(
+    event: LegacyWalletCreationDisabledUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    state.legacyWalletCreationDisabled = event.params.disabled
+    state.save()
+}
+
+export function handleMultisigMovingFundsTargetsEnabledUpdated(
+    event: MultisigMovingFundsTargetsEnabledUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    state.multisigMovingFundsTargetsEnabled = event.params.enabled
+    state.save()
+}
+
+export function handleMultisigEmergencyRecoveryReconciled(
+    event: MultisigEmergencyRecoveryReconciled
+): void {
+    let recoveryId = event.transaction.hash.concatI32(event.logIndex.toI32())
+    let recovery = new MultisigEmergencyRecovery(recoveryId)
+    let canonicalId = event.params.canonicalId
+
+    if (MultisigWallet.load(canonicalId) != null) {
+        recovery.wallet = canonicalId
+    }
+    recovery.canonicalId = canonicalId
+    recovery.recoveryTxHash = event.params.recoveryTxHash
+    recovery.recoveryTxOutputIndex = event.params.recoveryTxOutputIndex
+    recovery.recoveredAmountSat = event.params.recoveredAmountSat
+    recovery.destinationWalletId = event.params.destinationWalletId
+    recovery.reconciledAt = event.block.timestamp
+    recovery.reconciledAtBlock = event.block.number
+    recovery.transactionHash = event.transaction.hash
+    recovery.save()
+
+    log.info(
+        "Bridge MultisigEmergencyRecoveryReconciled canonicalId={} recoveryTxHash={} amountSat={} destinationWalletId={}",
+        [
+            canonicalId.toHexString(),
+            event.params.recoveryTxHash.toHexString(),
+            event.params.recoveredAmountSat.toString(),
+            event.params.destinationWalletId.toHexString()
+        ]
+    )
 }

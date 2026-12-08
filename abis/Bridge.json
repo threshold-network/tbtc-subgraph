@@ -3745,5 +3745,81 @@
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "newRegistry",
+        "type": "address"
+      }
+    ],
+    "name": "MultisigWalletRegistryUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "disabled",
+        "type": "bool"
+      }
+    ],
+    "name": "LegacyWalletCreationDisabledUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "enabled",
+        "type": "bool"
+      }
+    ],
+    "name": "MultisigMovingFundsTargetsEnabledUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "recoveryTxHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "recoveryTxOutputIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "recoveredAmountSat",
+        "type": "uint64"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "destinationWalletId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "MultisigEmergencyRecoveryReconciled",
+    "type": "event"
   }
 ]

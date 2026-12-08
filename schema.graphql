@@ -223,6 +223,7 @@ type CrossChainRedemptionTracker @entity(immutable: false) {
 enum WalletScheme {
     ECDSA
     FROST
+    MULTISIG
 }
 
 type Wallet @entity(immutable: false) {
@@ -237,11 +238,115 @@ type Wallet @entity(immutable: false) {
     # C-1 prep: defaults to ECDSA for pre-#431 records. Populated
     # at registration time via the matching handler:
     # `handleNewWalletRegistered` (= ECDSA) /
-    # `handleNewFrostWalletRegistered` (= FROST).
+    # `handleNewFrostWalletRegistered` (= FROST) /
+    # `handleMultisigWalletRegistered` (= MULTISIG).
     scheme: WalletScheme!
     # FROST-only: the 32-byte x-only Taproot output key. Null for
-    # ECDSA wallets.
+    # ECDSA and MULTISIG wallets.
     xOnlyOutputKey: Bytes
+    # Multisig wallet extensions (populated for MultisigWalletRegistry registrations).
+    isMultisig: Boolean!
+    templateVersion: Int
+    threshold: Int
+    operatorCount: Int
+    csvBlocks: Int
+    emergencyThreshold: Int
+    emergencyCount: Int
+    currentScriptHash: Bytes
+    genesisScriptHash: Bytes
+    operatorSetHash: Bytes
+    emergencyKeySetHash: Bytes
+}
+
+"Named professional operator managed by MultisigWalletRegistry."
+type MultisigOperator @entity(immutable: false) {
+    id: Bytes!
+    active: Boolean!
+    metadataURI: String!
+    addedAt: BigInt!
+    addedAtBlock: BigInt!
+    removedAt: BigInt
+    removedAtBlock: BigInt
+    updatedAt: BigInt!
+    transactionHash: Bytes!
+}
+
+"Multisig wallet registered via MultisigWalletRegistry (Template v1 or Template v2)."
+type MultisigWallet @entity(immutable: false) {
+    "20-byte canonical wallet ID: RIPEMD160(SHA256(genesisWitnessScript))."
+    id: Bytes!
+    canonicalId: Bytes!
+    isMultisig: Boolean!
+    templateVersion: Int!
+    threshold: Int!
+    operatorCount: Int!
+    csvBlocks: Int!
+    emergencyThreshold: Int!
+    emergencyCount: Int!
+    currentScriptHash: Bytes!
+    genesisScriptHash: Bytes!
+    previousScriptHash: Bytes
+    operatorSetHash: Bytes!
+    emergencyKeySetHash: Bytes!
+    epochCount: Int!
+    lastRotatedAt: BigInt
+    closed: Boolean!
+    terminated: Boolean!
+    timeoutCount: Int!
+    registeredAt: BigInt!
+    registeredAtBlock: BigInt!
+    transactionHash: Bytes!
+    epochRotations: [MultisigWalletEpochRotation!]! @derivedFrom(field: "wallet")
+    timeouts: [MultisigWalletTimeout!]! @derivedFrom(field: "wallet")
+    emergencyRecoveries: [MultisigEmergencyRecovery!]! @derivedFrom(field: "wallet")
+}
+
+"Immutable audit log of MultisigWalletEpochRotated events."
+type MultisigWalletEpochRotation @entity(immutable: true) {
+    id: Bytes!
+    wallet: MultisigWallet!
+    canonicalId: Bytes!
+    previousScriptHash: Bytes!
+    newScriptHash: Bytes!
+    rotatedAt: BigInt!
+    blockNumber: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit log of MultisigWalletTimeoutReported events."
+type MultisigWalletTimeout @entity(immutable: true) {
+    id: Bytes!
+    wallet: MultisigWallet
+    canonicalId: Bytes!
+    reason: Int!
+    slashAmount: BigInt!
+    reportedAt: BigInt!
+    blockNumber: BigInt!
+    transactionHash: Bytes!
+}
+
+"Tracks allowlisted extraData depositors and deprecated depositors on MultisigWalletRegistry."
+type MultisigDepositorPolicy @entity(immutable: false) {
+    id: Bytes!
+    extraDataAllowed: Boolean!
+    deprecated: Boolean!
+    updatedAt: BigInt!
+    updatedAtBlock: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit record of Bridge.MultisigEmergencyRecoveryReconciled events."
+type MultisigEmergencyRecovery @entity(immutable: true) {
+    id: Bytes!
+    wallet: MultisigWallet
+    canonicalId: Bytes!
+    recoveryTxHash: Bytes!
+    recoveryTxOutputIndex: BigInt!
+    recoveredAmountSat: BigInt!
+    destinationWalletId: Bytes!
+    reconciledAt: BigInt!
+    reconciledAtBlock: BigInt!
+    transactionHash: Bytes!
 }
 
 # C-1 prep: singleton entity tracking Bridge governance state
@@ -273,6 +378,11 @@ type BridgeState @entity(immutable: false) {
     ecdsaFraudRouter: Bytes
     p2trFraudRouter: Bytes
     lifecycleRouter: Bytes
+    # Multisig wallet governance state
+    multisigWalletRegistry: Bytes
+    multisigSlasher: Bytes
+    legacyWalletCreationDisabled: Boolean!
+    multisigMovingFundsTargetsEnabled: Boolean!
 }
 
 # C-1 prep: append-only audit log of scheme flips. Each entry is
