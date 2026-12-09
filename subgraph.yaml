@@ -21,10 +21,14 @@ dataSources:
         - BridgeState
         - Wallet
         - MultisigWallet
+        - MultisigOperator
+        - MultisigPolicyState
         - MultisigEmergencyRecovery
       abis:
         - name: Bridge
           file: ./abis/Bridge.json
+        - name: MultisigWalletRegistry
+          file: ./abis/MultisigWalletRegistry.json
       eventHandlers:
         - event: DepositParametersUpdated(uint64,uint64,uint64,uint32)
           handler: handleDepositParametersUpdated
@@ -615,6 +619,11 @@ dataSources:
           handler: handleTransferFinished
       file: ./src/mappingRebateStaking.ts
 
+# Dynamic dataSource template instantiated when Bridge emits
+# MultisigWalletRegistryUpdated. Initial pre-activation registry state
+# (operators, slasher, epoch rotation flag, deposit reveal grace period) is
+# backfilled via guarded eth_calls in handleMultisigWalletRegistryUpdated.
+# See docs/multisig-wallet-indexing.md for optional static dataSource config.
 templates:
   - kind: ethereum/contract
     name: MultisigWalletRegistry
@@ -633,6 +642,8 @@ templates:
         - MultisigWalletEpochRotation
         - MultisigWalletTimeout
         - MultisigDepositorPolicy
+        - MultisigPolicyState
+        - EmergencyKeySet
       abis:
         - name: MultisigWalletRegistry
           file: ./abis/MultisigWalletRegistry.json
@@ -641,10 +652,18 @@ templates:
           handler: handleOperatorAdded
         - event: OperatorRemoved(indexed address)
           handler: handleOperatorRemoved
+        - event: EmergencyKeySetApproved(indexed bytes32,uint8,uint8)
+          handler: handleEmergencyKeySetApproved
+        - event: EmergencyKeySetRevoked(indexed bytes32)
+          handler: handleEmergencyKeySetRevoked
         - event: MultisigWalletRegistered(indexed bytes20,indexed bytes32,uint8,uint8,uint8,uint32,uint8,uint8,bytes32,bytes32)
           handler: handleMultisigWalletRegistered
         - event: MultisigWalletEpochRotated(indexed bytes20,indexed bytes32,indexed bytes32,uint32)
           handler: handleMultisigWalletEpochRotated
+        - event: EpochRotationEnabledUpdated(bool)
+          handler: handleEpochRotationEnabledUpdated
+        - event: DepositRevealGracePeriodUpdated(uint32)
+          handler: handleDepositRevealGracePeriodUpdated
         - event: ExtraDataDepositorAllowlistUpdated(indexed address,bool)
           handler: handleExtraDataDepositorAllowlistUpdated
         - event: DeprecatedDepositorUpdated(indexed address,bool)

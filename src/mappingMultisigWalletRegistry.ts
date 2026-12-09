@@ -1,10 +1,15 @@
-import { BigInt, Bytes, log } from "@graphprotocol/graph-ts"
+import { BigInt, Bytes, ethereum, log } from "@graphprotocol/graph-ts"
 import {
+  DepositRevealGracePeriodUpdated,
   DeprecatedDepositorUpdated,
+  EmergencyKeySetApproved,
+  EmergencyKeySetRevoked,
+  EpochRotationEnabledUpdated,
   ExtraDataDepositorAllowlistUpdated,
   MultisigWalletClosedNotified,
   MultisigWalletEpochRotated,
   MultisigWalletRegistered,
+  MultisigWalletRegistry,
   MultisigWalletTerminatedNotified,
   MultisigWalletTimeoutReported,
   OperatorAdded,
@@ -13,8 +18,10 @@ import {
 } from "../generated/templates/MultisigWalletRegistry/MultisigWalletRegistry"
 import {
   BridgeState,
+  EmergencyKeySet,
   MultisigDepositorPolicy,
   MultisigOperator,
+  MultisigPolicyState,
   MultisigWallet,
   MultisigWalletEpochRotation,
   MultisigWalletTimeout,
@@ -23,8 +30,12 @@ import {
 import * as Utils from "./utils/utils"
 
 const BRIDGE_STATE_ID = "singleton"
+const MULTISIG_POLICY_STATE_ID = "singleton"
+const DEFAULT_DEPOSIT_REVEAL_GRACE_PERIOD_SECONDS = 21600
 const SCHEME_ECDSA = "ECDSA"
 const SCHEME_MULTISIG = "MULTISIG"
+const ZERO_BYTES32_HEX =
+  "0x0000000000000000000000000000000000000000000000000000000000000000"
 
 function deriveWalletIDFromCanonicalId(canonicalId: Bytes): Bytes {
   let canonicalBytes = Utils.bytesToUint8Array(canonicalId)
@@ -38,6 +49,25 @@ function deriveWalletIDFromCanonicalId(canonicalId: Bytes): Bytes {
   return Bytes.fromUint8Array(walletIDBytes)
 }
 
+function isActiveRegistry(event: ethereum.Event): boolean {
+  let state = BridgeState.load(BRIDGE_STATE_ID)
+  if (state == null) {
+    return true
+  }
+  let activeRegistry = state.multisigWalletRegistry
+  if (activeRegistry === null) {
+    return true
+  }
+  if (!activeRegistry.equals(event.address)) {
+    log.info(
+      "MultisigWalletRegistry: ignoring event from superseded registry {} (active={})",
+      [event.address.toHexString(), activeRegistry.toHexString()]
+    )
+    return false
+  }
+  return true
+}
+
 function getOrCreateBridgeState(): BridgeState {
   let state = BridgeState.load(BRIDGE_STATE_ID)
   if (state == null) {
@@ -45,8 +75,27 @@ function getOrCreateBridgeState(): BridgeState {
     state.currentScheme = SCHEME_ECDSA
     state.legacyWalletCreationDisabled = false
     state.multisigMovingFundsTargetsEnabled = false
+    state.multisigEpochRotationEnabled = false
   }
   return state as BridgeState
+}
+
+function getOrCreateMultisigPolicyState(
+  event: ethereum.Event
+): MultisigPolicyState {
+  let policyState = MultisigPolicyState.load(MULTISIG_POLICY_STATE_ID)
+  if (policyState == null) {
+    policyState = new MultisigPolicyState(MULTISIG_POLICY_STATE_ID)
+    policyState.epochRotationEnabled = false
+    policyState.depositRevealGracePeriod = BigInt.fromI32(
+      DEFAULT_DEPOSIT_REVEAL_GRACE_PERIOD_SECONDS
+    )
+  }
+  policyState.registry = event.address as Bytes
+  policyState.updatedAt = event.block.timestamp
+  policyState.updatedAtBlock = event.block.number
+  policyState.transactionHash = event.transaction.hash
+  return policyState as MultisigPolicyState
 }
 
 function getOrCreateDepositorPolicy(
@@ -68,6 +117,10 @@ function getOrCreateDepositorPolicy(
 }
 
 export function handleOperatorAdded(event: OperatorAdded): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let operatorId = event.params.operator as Bytes
   let operator = MultisigOperator.load(operatorId)
   if (operator == null) {
@@ -91,6 +144,10 @@ export function handleOperatorAdded(event: OperatorAdded): void {
 }
 
 export function handleOperatorRemoved(event: OperatorRemoved): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let operatorId = event.params.operator as Bytes
   let operator = MultisigOperator.load(operatorId)
   if (operator == null) {
@@ -112,10 +169,93 @@ export function handleOperatorRemoved(event: OperatorRemoved): void {
   ])
 }
 
+export function handleEmergencyKeySetApproved(
+  event: EmergencyKeySetApproved
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let keySetHash = event.params.emergencyKeySetHash
+  let keySet = EmergencyKeySet.load(keySetHash)
+  if (keySet == null) {
+    keySet = new EmergencyKeySet(keySetHash)
+  }
+
+  keySet.approved = true
+  keySet.threshold = event.params.threshold
+  keySet.count = event.params.count
+  keySet.approvedAt = event.block.timestamp
+  keySet.approvedAtBlock = event.block.number
+  keySet.revokedAt = null
+  keySet.revokedAtBlock = null
+  keySet.updatedAt = event.block.timestamp
+  keySet.transactionHash = event.transaction.hash
+  keySet.save()
+
+  log.info(
+    "MultisigWalletRegistry EmergencyKeySetApproved hash={} threshold={} count={}",
+    [
+      keySetHash.toHexString(),
+      BigInt.fromI32(event.params.threshold).toString(),
+      BigInt.fromI32(event.params.count).toString(),
+    ]
+  )
+}
+
+export function handleEmergencyKeySetRevoked(
+  event: EmergencyKeySetRevoked
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let keySetHash = event.params.emergencyKeySetHash
+  let keySet = EmergencyKeySet.load(keySetHash)
+  if (keySet == null) {
+    keySet = new EmergencyKeySet(keySetHash)
+    keySet.threshold = 0
+    keySet.count = 0
+    keySet.approvedAt = event.block.timestamp
+    keySet.approvedAtBlock = event.block.number
+
+    let registryContract = MultisigWalletRegistry.bind(event.address)
+    let keySetCall = registryContract.try_getApprovedEmergencyKeySet(keySetHash)
+    if (keySetCall.reverted) {
+      log.warning(
+        "handleEmergencyKeySetRevoked: getApprovedEmergencyKeySet reverted for {} at block {}",
+        [keySetHash.toHexString(), event.block.number.toString()]
+      )
+    } else {
+      keySet.threshold = keySetCall.value.getThreshold()
+      keySet.count = keySetCall.value.getCount()
+    }
+  }
+
+  keySet.approved = false
+  keySet.revokedAt = event.block.timestamp
+  keySet.revokedAtBlock = event.block.number
+  keySet.updatedAt = event.block.timestamp
+  keySet.transactionHash = event.transaction.hash
+  keySet.save()
+
+  log.info("MultisigWalletRegistry EmergencyKeySetRevoked hash={}", [
+    keySetHash.toHexString(),
+  ])
+}
+
 export function handleMultisigWalletRegistered(
   event: MultisigWalletRegistered
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let canonicalId = event.params.canonicalId
+  if (MultisigWallet.load(canonicalId) != null) {
+    return
+  }
+
   let scriptHash = event.params.scriptHash
   let templateVersion = event.params.templateVersion
   let threshold = event.params.threshold
@@ -125,6 +265,34 @@ export function handleMultisigWalletRegistered(
   let emergencyCount = event.params.emergencyCount
   let operatorSetHash = event.params.operatorSetHash
   let emergencyKeySetHash = event.params.emergencyKeySetHash
+
+  // Backfill an emergency keyset approved before the registry template started.
+  let zeroBytes32 = Bytes.fromHexString(ZERO_BYTES32_HEX) as Bytes
+  if (
+    !emergencyKeySetHash.equals(zeroBytes32) &&
+    EmergencyKeySet.load(emergencyKeySetHash) == null
+  ) {
+    let keySet = new EmergencyKeySet(emergencyKeySetHash)
+    keySet.approved = true
+    keySet.threshold = emergencyThreshold
+    keySet.count = emergencyCount
+    let registryContract = MultisigWalletRegistry.bind(event.address)
+    let keySetCall = registryContract.try_getApprovedEmergencyKeySet(
+      emergencyKeySetHash
+    )
+    if (!keySetCall.reverted) {
+      keySet.approved = keySetCall.value.getApproved()
+      keySet.threshold = keySetCall.value.getThreshold()
+      keySet.count = keySetCall.value.getCount()
+    }
+    keySet.approvedAt = event.block.timestamp
+    keySet.approvedAtBlock = event.block.number
+    keySet.revokedAt = null
+    keySet.revokedAtBlock = null
+    keySet.updatedAt = event.block.timestamp
+    keySet.transactionHash = event.transaction.hash
+    keySet.save()
+  }
 
   let msWallet = new MultisigWallet(canonicalId)
   msWallet.canonicalId = canonicalId
@@ -180,9 +348,9 @@ export function handleMultisigWalletRegistered(
     [
       canonicalId.toHexString(),
       scriptHash.toHexString(),
-      templateVersion.toString(),
-      threshold.toString(),
-      operatorCount.toString(),
+      BigInt.fromI32(templateVersion).toString(),
+      BigInt.fromI32(threshold).toString(),
+      BigInt.fromI32(operatorCount).toString(),
     ]
   )
 }
@@ -190,6 +358,15 @@ export function handleMultisigWalletRegistered(
 export function handleMultisigWalletEpochRotated(
   event: MultisigWalletEpochRotated
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let rotationId = event.transaction.hash.concatI32(event.logIndex.toI32())
+  if (MultisigWalletEpochRotation.load(rotationId) != null) {
+    return
+  }
+
   let canonicalId = event.params.canonicalId
   let previousScriptHash = event.params.previousScriptHash
   let newScriptHash = event.params.newScriptHash
@@ -211,7 +388,6 @@ export function handleMultisigWalletEpochRotated(
     wallet.save()
   }
 
-  let rotationId = event.transaction.hash.concatI32(event.logIndex.toI32())
   let rotation = new MultisigWalletEpochRotation(rotationId)
   rotation.wallet = canonicalId
   rotation.canonicalId = canonicalId
@@ -223,9 +399,58 @@ export function handleMultisigWalletEpochRotated(
   rotation.save()
 }
 
+export function handleEpochRotationEnabledUpdated(
+  event: EpochRotationEnabledUpdated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let enabled = event.params.enabled
+
+  let state = getOrCreateBridgeState()
+  state.multisigEpochRotationEnabled = enabled
+  state.save()
+
+  let policyState = getOrCreateMultisigPolicyState(event)
+  policyState.epochRotationEnabled = enabled
+  policyState.save()
+
+  log.info("MultisigWalletRegistry EpochRotationEnabledUpdated enabled={}", [
+    enabled ? "true" : "false",
+  ])
+}
+
+export function handleDepositRevealGracePeriodUpdated(
+  event: DepositRevealGracePeriodUpdated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let gracePeriod = event.params.gracePeriod
+
+  let state = getOrCreateBridgeState()
+  state.multisigDepositRevealGracePeriod = gracePeriod
+  state.save()
+
+  let policyState = getOrCreateMultisigPolicyState(event)
+  policyState.depositRevealGracePeriod = gracePeriod
+  policyState.save()
+
+  log.info(
+    "MultisigWalletRegistry DepositRevealGracePeriodUpdated gracePeriod={}",
+    [gracePeriod.toString()]
+  )
+}
+
 export function handleExtraDataDepositorAllowlistUpdated(
   event: ExtraDataDepositorAllowlistUpdated
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let policy = getOrCreateDepositorPolicy(
     event.params.depositor as Bytes,
     event.block.timestamp,
@@ -239,6 +464,10 @@ export function handleExtraDataDepositorAllowlistUpdated(
 export function handleDeprecatedDepositorUpdated(
   event: DeprecatedDepositorUpdated
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let policy = getOrCreateDepositorPolicy(
     event.params.depositor as Bytes,
     event.block.timestamp,
@@ -250,14 +479,33 @@ export function handleDeprecatedDepositorUpdated(
 }
 
 export function handleSlasherUpdated(event: SlasherUpdated): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let newSlasher = event.params.newSlasher as Bytes
+
   let state = getOrCreateBridgeState()
-  state.multisigSlasher = event.params.newSlasher as Bytes
+  state.multisigSlasher = newSlasher
   state.save()
+
+  let policyState = getOrCreateMultisigPolicyState(event)
+  policyState.slasher = newSlasher
+  policyState.save()
 }
 
 export function handleMultisigWalletTimeoutReported(
   event: MultisigWalletTimeoutReported
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let timeoutId = event.transaction.hash.concatI32(event.logIndex.toI32())
+  if (MultisigWalletTimeout.load(timeoutId) != null) {
+    return
+  }
+
   let canonicalId = event.params.canonicalId
   let msWallet = MultisigWallet.load(canonicalId)
   if (msWallet != null) {
@@ -265,7 +513,6 @@ export function handleMultisigWalletTimeoutReported(
     msWallet.save()
   }
 
-  let timeoutId = event.transaction.hash.concatI32(event.logIndex.toI32())
   let timeout = new MultisigWalletTimeout(timeoutId)
   if (msWallet != null) {
     timeout.wallet = canonicalId
@@ -282,6 +529,10 @@ export function handleMultisigWalletTimeoutReported(
 export function handleMultisigWalletClosedNotified(
   event: MultisigWalletClosedNotified
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let msWallet = MultisigWallet.load(event.params.canonicalId)
   if (msWallet != null) {
     msWallet.closed = true
@@ -292,6 +543,10 @@ export function handleMultisigWalletClosedNotified(
 export function handleMultisigWalletTerminatedNotified(
   event: MultisigWalletTerminatedNotified
 ): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
   let msWallet = MultisigWallet.load(event.params.canonicalId)
   if (msWallet != null) {
     msWallet.terminated = true

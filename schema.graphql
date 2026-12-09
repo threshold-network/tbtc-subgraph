@@ -349,6 +349,33 @@ type MultisigEmergencyRecovery @entity(immutable: true) {
     transactionHash: Bytes!
 }
 
+"Governance-approved emergency recovery keyset managed by MultisigWalletRegistry."
+type EmergencyKeySet @entity(immutable: false) {
+    "keccak256(abi.encode(emergencyPubKeys))."
+    id: Bytes!
+    approved: Boolean!
+    threshold: Int!
+    count: Int!
+    approvedAt: BigInt!
+    approvedAtBlock: BigInt!
+    revokedAt: BigInt
+    revokedAtBlock: BigInt
+    updatedAt: BigInt!
+    transactionHash: Bytes!
+}
+
+"Singleton tracking MultisigWalletRegistry global policy parameters."
+type MultisigPolicyState @entity(immutable: false) {
+    id: ID!
+    registry: Bytes
+    slasher: Bytes
+    epochRotationEnabled: Boolean!
+    depositRevealGracePeriod: BigInt!
+    updatedAt: BigInt!
+    updatedAtBlock: BigInt!
+    transactionHash: Bytes!
+}
+
 # C-1 prep: singleton entity tracking Bridge governance state
 # that is hard to derive from individual events alone
 # (currently-selected scheme; addresses of the
@@ -383,6 +410,8 @@ type BridgeState @entity(immutable: false) {
     multisigSlasher: Bytes
     legacyWalletCreationDisabled: Boolean!
     multisigMovingFundsTargetsEnabled: Boolean!
+    multisigEpochRotationEnabled: Boolean!
+    multisigDepositRevealGracePeriod: BigInt
 }
 
 # C-1 prep: append-only audit log of scheme flips. Each entry is
