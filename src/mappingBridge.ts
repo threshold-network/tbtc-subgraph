@@ -12,6 +12,7 @@ import {
     GovernanceTransferred,
     Initialized,
     LegacyFraudChallengeMigrated,
+    LegacyWalletCreationDisabledUpdated,
     LifecycleRouterSet,
     MovedFundsSweepTimedOut,
     MovedFundsSwept,
@@ -21,6 +22,9 @@ import {
     MovingFundsParametersUpdated,
     MovingFundsTimedOut,
     MovingFundsTimeoutReset,
+    MultisigEmergencyRecoveryReconciled,
+    MultisigMovingFundsTargetsEnabledUpdated,
+    MultisigWalletRegistryUpdated,
     NewFrostWalletRegistered,
     NewWalletRegistered,
     NewWalletRegisteredV2,
@@ -44,8 +48,18 @@ import {
 } from "../generated/Bridge/Bridge"
 
 
-import {BigInt, ByteArray, Bytes, crypto, ethereum, log} from '@graphprotocol/graph-ts'
-import {BridgeState, Wallet, WalletSchemeChange} from "../generated/schema"
+import {MultisigWalletRegistry} from "../generated/Bridge/MultisigWalletRegistry"
+import {Address, BigInt, ByteArray, Bytes, crypto, ethereum, log} from '@graphprotocol/graph-ts'
+import {
+    BridgeState,
+    MultisigEmergencyRecovery,
+    MultisigOperator,
+    MultisigPolicyState,
+    MultisigWallet,
+    Wallet,
+    WalletSchemeChange
+} from "../generated/schema"
+import {MultisigWalletRegistry as MultisigWalletRegistryTemplate} from "../generated/templates"
 import {
     getOrCreateDeposit,
     getOrCreateRedemption,
@@ -80,6 +94,9 @@ const SCHEME_FROST = "FROST"
 
 // Singleton BridgeState id for governance state shared across deposits and wallets.
 const BRIDGE_STATE_ID = "singleton"
+const MULTISIG_POLICY_STATE_ID = "singleton"
+const DEFAULT_DEPOSIT_REVEAL_GRACE_PERIOD_SECONDS = 21600
+const MAX_BACKFILL_OPERATORS = 1000
 
 function getOrCreateBridgeState(): BridgeState {
     let state = BridgeState.load(BRIDGE_STATE_ID)
@@ -89,8 +106,26 @@ function getOrCreateBridgeState(): BridgeState {
         // default value is correct for any pre-#439 historical record
         // since the only available scheme then was ECDSA.
         state.currentScheme = SCHEME_ECDSA
+        state.legacyWalletCreationDisabled = false
+        state.multisigMovingFundsTargetsEnabled = false
+        state.multisigEpochRotationEnabled = false
     }
     return state as BridgeState
+}
+
+function getOrCreateMultisigPolicyState(event: ethereum.Event): MultisigPolicyState {
+    let policyState = MultisigPolicyState.load(MULTISIG_POLICY_STATE_ID)
+    if (policyState == null) {
+        policyState = new MultisigPolicyState(MULTISIG_POLICY_STATE_ID)
+        policyState.epochRotationEnabled = false
+        policyState.depositRevealGracePeriod = BigInt.fromI32(
+            DEFAULT_DEPOSIT_REVEAL_GRACE_PERIOD_SECONDS
+        )
+    }
+    policyState.updatedAt = event.block.timestamp
+    policyState.updatedAtBlock = event.block.number
+    policyState.transactionHash = event.transaction.hash
+    return policyState as MultisigPolicyState
 }
 
 function saveWalletRegistration(
@@ -115,6 +150,7 @@ function saveWalletRegistration(
     wallet.registeredAtBlock = event.block.number
     wallet.transactionHash = event.transaction.hash
     wallet.scheme = scheme
+    wallet.isMultisig = false
     wallet.save()
 
     // The C-2 PR (#439) does NOT include the `ecdsaWalletCount`
@@ -300,6 +336,25 @@ export function handleMovingFundsTimeoutReset(
 
 export function handleNewWalletRegistered(event: NewWalletRegistered): void {
     let walletID = deriveLegacyWalletID(event.params.walletPubKeyHash)
+    // MultisigWalletRegistry.registerWallet emits MultisigWalletRegistered
+    // before calling Bridge.registerMultisigWallet (which emits NewWalletRegistered).
+    // Preserve the multisig Wallet record instead of overwriting it as ECDSA.
+    let existing = Wallet.load(walletID)
+    if (existing != null && existing.isMultisig) {
+        log.info(
+            "Bridge NewWalletRegistered walletID={} already indexed as multisig wallet; preserving multisig fields",
+            [walletID.toHexString()]
+        )
+        return
+    }
+    if (MultisigWallet.load(event.params.walletPubKeyHash) != null) {
+        log.info(
+            "Bridge NewWalletRegistered walletPubKeyHash={} matches MultisigWallet; skipping ECDSA overwrite",
+            [event.params.walletPubKeyHash.toHexString()]
+        )
+        return
+    }
+
     saveWalletRegistration(
         walletID,
         event.params.ecdsaWalletID,
@@ -684,4 +739,209 @@ export function handleWalletParametersUpdated(
 }
 
 export function handleWalletTerminated(event: WalletTerminated): void {
+}
+
+function backfillMultisigWalletRegistryState(
+    registryAddress: Address,
+    state: BridgeState,
+    policyState: MultisigPolicyState,
+    event: ethereum.Event
+): void {
+    let registryContract = MultisigWalletRegistry.bind(registryAddress)
+
+    let slasherCall = registryContract.try_slasher()
+    if (slasherCall.reverted) {
+        log.warning(
+            "handleMultisigWalletRegistryUpdated: slasher() reverted for {} at block {}",
+            [registryAddress.toHexString(), event.block.number.toString()]
+        )
+    } else {
+        state.multisigSlasher = slasherCall.value as Bytes
+        policyState.slasher = slasherCall.value as Bytes
+    }
+
+    let epochRotationCall = registryContract.try_epochRotationEnabled()
+    if (epochRotationCall.reverted) {
+        log.warning(
+            "handleMultisigWalletRegistryUpdated: epochRotationEnabled() reverted for {} at block {}",
+            [registryAddress.toHexString(), event.block.number.toString()]
+        )
+    } else {
+        state.multisigEpochRotationEnabled = epochRotationCall.value
+        policyState.epochRotationEnabled = epochRotationCall.value
+    }
+
+    let gracePeriodCall = registryContract.try_depositRevealGracePeriod()
+    if (gracePeriodCall.reverted) {
+        log.warning(
+            "handleMultisigWalletRegistryUpdated: depositRevealGracePeriod() reverted for {} at block {}",
+            [registryAddress.toHexString(), event.block.number.toString()]
+        )
+    } else {
+        state.multisigDepositRevealGracePeriod = gracePeriodCall.value
+        policyState.depositRevealGracePeriod = gracePeriodCall.value
+    }
+
+    let operatorCountCall = registryContract.try_getOperatorCount()
+    if (operatorCountCall.reverted) {
+        log.warning(
+            "handleMultisigWalletRegistryUpdated: getOperatorCount() reverted for {} at block {}",
+            [registryAddress.toHexString(), event.block.number.toString()]
+        )
+        return
+    }
+
+    let maxCount = BigInt.fromI32(MAX_BACKFILL_OPERATORS)
+    let countBig = operatorCountCall.value
+    let operatorCount: i32 = countBig.gt(maxCount)
+        ? MAX_BACKFILL_OPERATORS
+        : countBig.toI32()
+    if (countBig.gt(maxCount)) {
+        log.warning(
+            "handleMultisigWalletRegistryUpdated: getOperatorCount()={} exceeds cap {} for {}; truncating backfill",
+            [
+                countBig.toString(),
+                maxCount.toString(),
+                registryAddress.toHexString()
+            ]
+        )
+    }
+
+    for (let i: i32 = 0; i < operatorCount; i++) {
+        let opAddrCall = registryContract.try_operatorList(BigInt.fromI32(i))
+        if (opAddrCall.reverted) {
+            log.warning(
+                "handleMultisigWalletRegistryUpdated: operatorList({}) reverted for {} at block {}",
+                [
+                    BigInt.fromI32(i).toString(),
+                    registryAddress.toHexString(),
+                    event.block.number.toString()
+                ]
+            )
+            continue
+        }
+
+        let opAddr = opAddrCall.value
+        let opInfoCall = registryContract.try_operators(opAddr)
+        if (opInfoCall.reverted) {
+            log.warning(
+                "handleMultisigWalletRegistryUpdated: operators({}) reverted for {} at block {}",
+                [
+                    opAddr.toHexString(),
+                    registryAddress.toHexString(),
+                    event.block.number.toString()
+                ]
+            )
+            continue
+        }
+
+        let opId = opAddr as Bytes
+        let operator = MultisigOperator.load(opId)
+        let existed = operator != null
+        if (operator == null) {
+            operator = new MultisigOperator(opId)
+            operator.addedAtBlock = event.block.number
+        }
+
+        let info = opInfoCall.value
+        let active = info.getActive()
+        let addedAt = info.getAddedAt()
+        let removedAt = info.getRemovedAt()
+
+        operator.active = active
+        operator.metadataURI = info.getMetadataURI()
+        if (addedAt.gt(Const.ZERO_BI)) {
+            operator.addedAt = addedAt
+        } else if (!existed) {
+            operator.addedAt = event.block.timestamp
+        }
+        if (removedAt.gt(Const.ZERO_BI)) {
+            operator.removedAt = removedAt
+            if (operator.removedAtBlock === null) {
+                operator.removedAtBlock = event.block.number
+            }
+        } else if (active) {
+            operator.removedAt = null
+            operator.removedAtBlock = null
+        } else if (!existed) {
+            operator.removedAt = event.block.timestamp
+            operator.removedAtBlock = event.block.number
+        }
+        operator.updatedAt = event.block.timestamp
+        operator.transactionHash = event.transaction.hash
+        operator.save()
+    }
+}
+
+export function handleMultisigWalletRegistryUpdated(
+    event: MultisigWalletRegistryUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    let previousRegistry = state.multisigWalletRegistry
+    let newRegistry = event.params.newRegistry
+    state.multisigWalletRegistry = newRegistry as Bytes
+
+    let policyState = getOrCreateMultisigPolicyState(event)
+    policyState.registry = newRegistry as Bytes
+
+    if (!newRegistry.equals(Address.zero())) {
+        backfillMultisigWalletRegistryState(newRegistry, state, policyState, event)
+        if (previousRegistry === null || !previousRegistry.equals(newRegistry)) {
+            MultisigWalletRegistryTemplate.create(newRegistry)
+        }
+    }
+
+    state.save()
+    policyState.save()
+
+    log.info("Bridge MultisigWalletRegistryUpdated newRegistry={}", [
+        newRegistry.toHexString()
+    ])
+}
+
+export function handleLegacyWalletCreationDisabledUpdated(
+    event: LegacyWalletCreationDisabledUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    state.legacyWalletCreationDisabled = event.params.disabled
+    state.save()
+}
+
+export function handleMultisigMovingFundsTargetsEnabledUpdated(
+    event: MultisigMovingFundsTargetsEnabledUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    state.multisigMovingFundsTargetsEnabled = event.params.enabled
+    state.save()
+}
+
+export function handleMultisigEmergencyRecoveryReconciled(
+    event: MultisigEmergencyRecoveryReconciled
+): void {
+    let recoveryId = event.transaction.hash.concatI32(event.logIndex.toI32())
+    let recovery = new MultisigEmergencyRecovery(recoveryId)
+    let canonicalId = event.params.canonicalId
+
+    if (MultisigWallet.load(canonicalId) != null) {
+        recovery.wallet = canonicalId
+    }
+    recovery.canonicalId = canonicalId
+    recovery.recoveryTxHash = event.params.recoveryTxHash
+    recovery.recoveryTxOutputIndex = event.params.recoveryTxOutputIndex
+    recovery.recoveredAmountSat = event.params.recoveredAmountSat
+    recovery.destinationWalletId = event.params.destinationWalletId
+    recovery.reconciledAt = event.block.timestamp
+    recovery.reconciledAtBlock = event.block.number
+    recovery.transactionHash = event.transaction.hash
+    recovery.save()
+
+    log.info(
+        "Bridge MultisigEmergencyRecoveryReconciled canonicalId={} recoveryTxHash={} amountSat={} destinationWalletId={}",
+        [
+            canonicalId.toHexString(),
+            event.params.recoveryTxHash.toHexString(),
+            event.params.recoveredAmountSat.toString(),
+            event.params.destinationWalletId.toHexString()
+        ]
+    )
 }

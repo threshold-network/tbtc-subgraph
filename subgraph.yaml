@@ -19,9 +19,16 @@ dataSources:
         - Deposit
         - Redemption
         - BridgeState
+        - Wallet
+        - MultisigWallet
+        - MultisigOperator
+        - MultisigPolicyState
+        - MultisigEmergencyRecovery
       abis:
         - name: Bridge
           file: ./abis/Bridge.json
+        - name: MultisigWalletRegistry
+          file: ./abis/MultisigWalletRegistry.json
       eventHandlers:
         - event: DepositParametersUpdated(uint64,uint64,uint64,uint32)
           handler: handleDepositParametersUpdated
@@ -121,6 +128,14 @@ dataSources:
         # per-challenge during the cutover migration helper).
         - event: LegacyFraudChallengeMigrated(indexed uint8,indexed uint256,indexed address,uint256)
           handler: handleLegacyFraudChallengeMigrated
+        - event: MultisigWalletRegistryUpdated(indexed address)
+          handler: handleMultisigWalletRegistryUpdated
+        - event: LegacyWalletCreationDisabledUpdated(bool)
+          handler: handleLegacyWalletCreationDisabledUpdated
+        - event: MultisigMovingFundsTargetsEnabledUpdated(bool)
+          handler: handleMultisigMovingFundsTargetsEnabledUpdated
+        - event: MultisigEmergencyRecoveryReconciled(indexed bytes20,indexed bytes32,uint32,uint64,indexed bytes20)
+          handler: handleMultisigEmergencyRecoveryReconciled
       callHandlers:
         - function: submitRedemptionProof((bytes4,bytes,bytes,bytes4),(bytes,uint256,bytes),(bytes32,uint32,uint64),bytes20)
           handler: callHandlerSubmitRedemptionProof
@@ -603,3 +618,62 @@ dataSources:
         - event: TransferFinished(address,address)
           handler: handleTransferFinished
       file: ./src/mappingRebateStaking.ts
+
+# Dynamic dataSource template instantiated when Bridge emits
+# MultisigWalletRegistryUpdated. Initial pre-activation registry state
+# (operators, slasher, epoch rotation flag, deposit reveal grace period) is
+# backfilled via guarded eth_calls in handleMultisigWalletRegistryUpdated.
+# See docs/multisig-wallet-indexing.md for optional static dataSource config.
+templates:
+  - kind: ethereum/contract
+    name: MultisigWalletRegistry
+    network: mainnet
+    source:
+      abi: MultisigWalletRegistry
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.6
+      language: wasm/assemblyscript
+      entities:
+        - BridgeState
+        - Wallet
+        - MultisigOperator
+        - MultisigWallet
+        - MultisigWalletEpochRotation
+        - MultisigWalletTimeout
+        - MultisigDepositorPolicy
+        - MultisigPolicyState
+        - EmergencyKeySet
+      abis:
+        - name: MultisigWalletRegistry
+          file: ./abis/MultisigWalletRegistry.json
+      eventHandlers:
+        - event: OperatorAdded(indexed address,string)
+          handler: handleOperatorAdded
+        - event: OperatorRemoved(indexed address)
+          handler: handleOperatorRemoved
+        - event: EmergencyKeySetApproved(indexed bytes32,uint8,uint8)
+          handler: handleEmergencyKeySetApproved
+        - event: EmergencyKeySetRevoked(indexed bytes32)
+          handler: handleEmergencyKeySetRevoked
+        - event: MultisigWalletRegistered(indexed bytes20,indexed bytes32,uint8,uint8,uint8,uint32,uint8,uint8,bytes32,bytes32)
+          handler: handleMultisigWalletRegistered
+        - event: MultisigWalletEpochRotated(indexed bytes20,indexed bytes32,indexed bytes32,uint32)
+          handler: handleMultisigWalletEpochRotated
+        - event: EpochRotationEnabledUpdated(bool)
+          handler: handleEpochRotationEnabledUpdated
+        - event: DepositRevealGracePeriodUpdated(uint32)
+          handler: handleDepositRevealGracePeriodUpdated
+        - event: ExtraDataDepositorAllowlistUpdated(indexed address,bool)
+          handler: handleExtraDataDepositorAllowlistUpdated
+        - event: DeprecatedDepositorUpdated(indexed address,bool)
+          handler: handleDeprecatedDepositorUpdated
+        - event: SlasherUpdated(indexed address)
+          handler: handleSlasherUpdated
+        - event: MultisigWalletTimeoutReported(indexed bytes20,uint8,uint256)
+          handler: handleMultisigWalletTimeoutReported
+        - event: MultisigWalletClosedNotified(indexed bytes20)
+          handler: handleMultisigWalletClosedNotified
+        - event: MultisigWalletTerminatedNotified(indexed bytes20)
+          handler: handleMultisigWalletTerminatedNotified
+      file: ./src/mappingMultisigWalletRegistry.ts
