@@ -712,23 +712,27 @@ export function handleChangePoolBatchActivated(
   let maxSlots = slotCount > 32 ? 32 : slotCount
   for (let i: i32 = 0; i < maxSlots; i++) {
     let slotIndex = startIndex + i
-    let slotId = canonicalId.concatI32(slotIndex)
+    let shCall = registryContract.try_getChangePoolSlot(
+      canonicalId,
+      BigInt.fromI32(slotIndex)
+    )
+    // Key ChangePoolSlot by globally unique canonicalId || scriptHash so tail
+    // pop() + subsequent batch replenishment at the reused slotIndex never
+    // overwrites an already-reserved ChangePoolSlot entity!
+    let slotId = !shCall.reverted
+      ? canonicalId.concat(shCall.value)
+      : canonicalId.concatI32(slotIndex)
     let slot = ChangePoolSlot.load(slotId)
     if (slot == null) {
       slot = new ChangePoolSlot(slotId)
       slot.wallet = canonicalId
       slot.canonicalId = canonicalId
-      slot.slotIndex = slotIndex
     }
+    slot.slotIndex = slotIndex
     slot.batchNonce = event.params.batchNonce
     slot.status = "AVAILABLE"
     slot.activatedAt = event.block.timestamp
     slot.transactionHash = event.transaction.hash
-
-    let shCall = registryContract.try_getChangePoolSlot(
-      canonicalId,
-      BigInt.fromI32(slotIndex)
-    )
     if (!shCall.reverted) {
       slot.scriptHash = shCall.value
     }
@@ -885,8 +889,10 @@ export function handleMainUtxoScriptRotated(
     wallet.save()
   }
 
-  let slotId = canonicalId.concatI32(consumedSlotIndex)
-  let slot = ChangePoolSlot.load(slotId)
+  let slot = ChangePoolSlot.load(canonicalId.concat(newScriptHash))
+  if (slot == null) {
+    slot = ChangePoolSlot.load(canonicalId.concatI32(consumedSlotIndex))
+  }
   if (slot != null) {
     slot.status = "CONSUMED"
     slot.consumedAt = event.block.timestamp
@@ -959,8 +965,18 @@ export function handleIncomingMovingFundsScriptReserved(
     msWallet.save()
   }
 
-  let slotId = targetWallet.concatI32(consumedSlotIndex)
-  let slot = ChangePoolSlot.load(slotId)
+  let walletID = deriveWalletIDFromCanonicalId(targetWallet)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null && msWallet != null) {
+    wallet.changePoolTail = msWallet.changePoolTail
+    wallet.availableChangeSlots = msWallet.availableChangeSlots
+    wallet.save()
+  }
+
+  let slot = ChangePoolSlot.load(targetWallet.concat(event.params.scriptHash))
+  if (slot == null) {
+    slot = ChangePoolSlot.load(targetWallet.concatI32(consumedSlotIndex))
+  }
   if (slot != null) {
     slot.status = "RESERVED_INCOMING_MOVING_FUNDS"
     slot.reservedForSourceWallet = event.params.sourceWallet
@@ -1000,8 +1016,20 @@ export function handleEmergencyRecoveryScriptReserved(
     msWallet.save()
   }
 
-  let slotId = destinationWallet.concatI32(consumedSlotIndex)
-  let slot = ChangePoolSlot.load(slotId)
+  let walletID = deriveWalletIDFromCanonicalId(destinationWallet)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null && msWallet != null) {
+    wallet.changePoolTail = msWallet.changePoolTail
+    wallet.availableChangeSlots = msWallet.availableChangeSlots
+    wallet.save()
+  }
+
+  let slot = ChangePoolSlot.load(
+    destinationWallet.concat(event.params.scriptHash)
+  )
+  if (slot == null) {
+    slot = ChangePoolSlot.load(destinationWallet.concatI32(consumedSlotIndex))
+  }
   if (slot != null) {
     slot.status = "RESERVED_EMERGENCY_RECOVERY"
     slot.reservedForSourceWallet = event.params.sourceWallet

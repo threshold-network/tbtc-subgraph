@@ -115,6 +115,36 @@ test("Bridge V7 Path B-Decoupled handlers index DMA, change pool, weekly epochs,
   assert.equal(h.multisigWallet(canonicalId).availableChangeSlots, 23);
   assert.equal(h.incomingReservations().length, 1);
 
+  // Round 2 regression: activating a new batch starting at reused slotIndex=23 with a NEW scriptHash
+  // MUST NOT overwrite the RESERVED_INCOMING_MOVING_FUNDS entity for slot23SH!
+  const slot23NewSH = h.bytes(0x3399, 32);
+  slotsMap.set(`${canonicalId.toHexString()}:23`, slot23NewSH);
+  h.registryHandlers.handleChangePoolBatchActivated(
+    h.event(
+      {
+        proposalHash: h.bytes(0x7099, 32),
+        canonicalId,
+        batchNonce: h.integer(2),
+        startSlotIndex: h.integer(23),
+        slotCount: h.integer(1),
+        totalPoolTail: h.integer(24),
+      },
+      { address: registryAddr },
+    ),
+  );
+  const reservedSlot23 = h
+    .changePoolSlots()
+    .find((s) => s.scriptHash && s.scriptHash.toHexString() === slot23SH.toHexString());
+  const newSlot23 = h
+    .changePoolSlots()
+    .find((s) => s.scriptHash && s.scriptHash.toHexString() === slot23NewSH.toHexString());
+  assert.ok(reservedSlot23, "reserved slot23SH entity MUST be preserved after pool.pop() + batch reuse");
+  assert.equal(reservedSlot23.status, "RESERVED_INCOMING_MOVING_FUNDS");
+  assert.ok(newSlot23, "newly activated slot23NewSH entity MUST exist alongside reserved slot23SH");
+  assert.equal(newSlot23.status, "AVAILABLE");
+  assert.equal(h.multisigWallet(canonicalId).changePoolTail, 24);
+  assert.equal(h.multisigWallet(canonicalId).availableChangeSlots, 24);
+
   h.registryHandlers.handleMainUtxoScriptRotated(
     h.event(
       {
@@ -132,7 +162,7 @@ test("Bridge V7 Path B-Decoupled handlers index DMA, change pool, weekly epochs,
   assert.equal(wAfterRot.currentScriptHash.toHexString(), slot0SH.toHexString());
   assert.equal(wAfterRot.previousScriptHash.toHexString(), genesisSH.toHexString());
   assert.equal(wAfterRot.changePoolCursor, 1);
-  assert.equal(wAfterRot.availableChangeSlots, 22);
+  assert.equal(wAfterRot.availableChangeSlots, 23);
   assert.equal(h.mainUtxoRotations().length, 1);
 
   // 6. Weekly Deposit Epochs: activate batch [0, 1] then rotate active epoch 0 -> 1.
