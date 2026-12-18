@@ -24,6 +24,7 @@ dataSources:
         - MultisigOperator
         - MultisigPolicyState
         - MultisigEmergencyRecovery
+        - MainUtxoDirectAdoption
       abis:
         - name: Bridge
           file: ./abis/Bridge.json
@@ -136,6 +137,12 @@ dataSources:
           handler: handleMultisigMovingFundsTargetsEnabledUpdated
         - event: MultisigEmergencyRecoveryReconciled(indexed bytes20,indexed bytes32,uint32,uint64,indexed bytes20)
           handler: handleMultisigEmergencyRecoveryReconciled
+        - event: MainUtxoDirectlyAdopted(indexed bytes20,indexed bytes32,uint32,uint64,indexed bytes32)
+          handler: handleMainUtxoDirectlyAdopted
+        - event: LegacyMovingFundsTargetsDisabledUpdated(bool)
+          handler: handleLegacyMovingFundsTargetsDisabledUpdated
+        - event: V7RestorationRecorded(uint32)
+          handler: handleV7RestorationRecorded
       callHandlers:
         - function: submitRedemptionProof((bytes4,bytes,bytes,bytes4),(bytes,uint256,bytes),(bytes32,uint32,uint64),bytes20)
           handler: callHandlerSubmitRedemptionProof
@@ -644,14 +651,23 @@ templates:
         - MultisigDepositorPolicy
         - MultisigPolicyState
         - EmergencyKeySet
+        - ChangePoolSlot
+        - DepositEpoch
+        - MainUtxoRotationEvent
+        - MainUtxoDirectAdoption
+        - IncomingMovingFundsReservation
       abis:
         - name: MultisigWalletRegistry
           file: ./abis/MultisigWalletRegistry.json
       eventHandlers:
         - event: OperatorAdded(indexed address,string)
           handler: handleOperatorAdded
+        - event: OperatorAdded(indexed address,indexed bytes32,address,string)
+          handler: handleOperatorAddedV7
         - event: OperatorRemoved(indexed address)
           handler: handleOperatorRemoved
+        - event: OperatorWotsSignerUpdated(indexed address,indexed bytes32,indexed bytes32)
+          handler: handleOperatorWotsSignerUpdated
         - event: EmergencyKeySetApproved(indexed bytes32,uint8,uint8)
           handler: handleEmergencyKeySetApproved
         - event: EmergencyKeySetRevoked(indexed bytes32)
@@ -664,6 +680,10 @@ templates:
           handler: handleEpochRotationEnabledUpdated
         - event: DepositRevealGracePeriodUpdated(uint32)
           handler: handleDepositRevealGracePeriodUpdated
+        - event: DepositEpochCadenceUpdated(uint32)
+          handler: handleDepositEpochCadenceUpdated
+        - event: DepositIntakeOpenUpdated(indexed bytes20,bool)
+          handler: handleDepositIntakeOpenUpdated
         - event: ExtraDataDepositorAllowlistUpdated(indexed address,bool)
           handler: handleExtraDataDepositorAllowlistUpdated
         - event: DeprecatedDepositorUpdated(indexed address,bool)
@@ -676,4 +696,51 @@ templates:
           handler: handleMultisigWalletClosedNotified
         - event: MultisigWalletTerminatedNotified(indexed bytes20)
           handler: handleMultisigWalletTerminatedNotified
+        - event: ChangePoolBatchStaged(indexed bytes32,indexed bytes20,indexed uint256,uint32,bytes32,bytes20[][])
+          handler: handleChangePoolBatchStaged
+        - event: ChangePoolBatchActivated(indexed bytes32,indexed bytes20,indexed uint256,uint32,uint32,uint32)
+          handler: handleChangePoolBatchActivated
+        - event: DepositEpochBatchStaged(indexed bytes32,indexed bytes20,indexed uint256,uint32)
+          handler: handleDepositEpochBatchStaged
+        - event: DepositEpochBatchActivated(indexed bytes32,indexed bytes20,indexed uint256,uint32,uint32,uint32)
+          handler: handleDepositEpochBatchActivated
+        - event: DepositEpochRotated(indexed bytes20,indexed uint32,indexed bytes32,uint32)
+          handler: handleDepositEpochRotated
+        - event: MainUtxoScriptRotated(indexed bytes20,indexed bytes32,indexed bytes32,uint32,bytes32,uint32)
+          handler: handleMainUtxoScriptRotated
+        - event: MainUtxoDirectlyAdoptedRecorded(indexed bytes20,indexed bytes32,uint32,bytes32)
+          handler: handleMainUtxoDirectlyAdoptedRecorded
+        - event: IncomingMovingFundsScriptReserved(indexed bytes20,indexed bytes20,indexed bytes32,uint32)
+          handler: handleIncomingMovingFundsScriptReserved
+        - event: EmergencyRecoveryScriptReserved(indexed bytes20,indexed bytes20,indexed bytes32,uint32)
+          handler: handleEmergencyRecoveryScriptReserved
       file: ./src/mappingMultisigWalletRegistry.ts
+
+  - kind: ethereum/contract
+    name: KeccakMerkleWotsVerifier
+    network: mainnet
+    source:
+      abi: KeccakMerkleWotsVerifier
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.6
+      language: wasm/assemblyscript
+      entities:
+        - WotsSignerState
+        - WotsSignatureConsumption
+        - WotsRootRotation
+      abis:
+        - name: KeccakMerkleWotsVerifier
+          file: ./abis/KeccakMerkleWotsVerifier.json
+      eventHandlers:
+        - event: SignerRegistered(indexed bytes32,indexed bytes32,uint32,uint8)
+          handler: handleSignerRegistered
+        - event: SignatureConsumed(indexed bytes32,indexed address,indexed uint32,uint32,bytes32)
+          handler: handleSignatureConsumed
+        - event: MerkleRootRotated(indexed bytes32,indexed uint32,indexed uint32,uint32,bytes32,uint8)
+          handler: handleMerkleRootRotated
+        - event: SignerRootReplaced(indexed bytes32,indexed bytes32,uint32,uint8)
+          handler: handleSignerRootReplaced
+        - event: SignerDeactivated(indexed bytes32)
+          handler: handleSignerDeactivated
+      file: ./src/mappingKeccakMerkleWotsVerifier.ts

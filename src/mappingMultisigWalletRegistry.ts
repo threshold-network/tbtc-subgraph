@@ -1,11 +1,22 @@
 import { BigInt, Bytes, ethereum, log } from "@graphprotocol/graph-ts"
 import {
+  ChangePoolBatchActivated,
+  ChangePoolBatchStaged,
+  DepositEpochBatchActivated,
+  DepositEpochBatchStaged,
+  DepositEpochCadenceUpdated,
+  DepositEpochRotated,
+  DepositIntakeOpenUpdated,
   DepositRevealGracePeriodUpdated,
   DeprecatedDepositorUpdated,
   EmergencyKeySetApproved,
   EmergencyKeySetRevoked,
+  EmergencyRecoveryScriptReserved,
   EpochRotationEnabledUpdated,
   ExtraDataDepositorAllowlistUpdated,
+  IncomingMovingFundsScriptReserved,
+  MainUtxoDirectlyAdoptedRecorded,
+  MainUtxoScriptRotated,
   MultisigWalletClosedNotified,
   MultisigWalletEpochRotated,
   MultisigWalletRegistered,
@@ -13,12 +24,18 @@ import {
   MultisigWalletTerminatedNotified,
   MultisigWalletTimeoutReported,
   OperatorAdded,
+  OperatorAdded1,
   OperatorRemoved,
+  OperatorWotsSignerUpdated,
   SlasherUpdated,
 } from "../generated/templates/MultisigWalletRegistry/MultisigWalletRegistry"
 import {
   BridgeState,
+  ChangePoolSlot,
+  DepositEpoch,
   EmergencyKeySet,
+  IncomingMovingFundsReservation,
+  MainUtxoRotationEvent,
   MultisigDepositorPolicy,
   MultisigOperator,
   MultisigPolicyState,
@@ -74,6 +91,7 @@ function getOrCreateBridgeState(): BridgeState {
     state = new BridgeState(BRIDGE_STATE_ID)
     state.currentScheme = SCHEME_ECDSA
     state.legacyWalletCreationDisabled = false
+    state.legacyMovingFundsTargetsDisabled = false
     state.multisigMovingFundsTargetsEnabled = false
     state.multisigEpochRotationEnabled = false
   }
@@ -310,6 +328,11 @@ export function handleMultisigWalletRegistered(
   msWallet.emergencyKeySetHash = emergencyKeySetHash
   msWallet.epochCount = 0
   msWallet.lastRotatedAt = null
+  msWallet.changePoolCursor = 0
+  msWallet.changePoolTail = 0
+  msWallet.availableChangeSlots = 0
+  msWallet.activeDepositEpochIndex = 0
+  msWallet.depositIntakeOpen = true
   msWallet.closed = false
   msWallet.terminated = false
   msWallet.timeoutCount = 0
@@ -339,8 +362,14 @@ export function handleMultisigWalletRegistered(
   wallet.emergencyCount = emergencyCount
   wallet.currentScriptHash = scriptHash
   wallet.genesisScriptHash = scriptHash
+  wallet.previousScriptHash = null
   wallet.operatorSetHash = operatorSetHash
   wallet.emergencyKeySetHash = emergencyKeySetHash
+  wallet.changePoolCursor = 0
+  wallet.changePoolTail = 0
+  wallet.availableChangeSlots = 0
+  wallet.activeDepositEpochIndex = 0
+  wallet.depositIntakeOpen = true
   wallet.save()
 
   log.info(
@@ -551,5 +580,431 @@ export function handleMultisigWalletTerminatedNotified(
   if (msWallet != null) {
     msWallet.terminated = true
     msWallet.save()
+  }
+}
+
+export function handleOperatorAddedV7(event: OperatorAdded1): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let operatorId = event.params.operator as Bytes
+  let operator = MultisigOperator.load(operatorId)
+  if (operator == null) {
+    operator = new MultisigOperator(operatorId)
+    operator.addedAt = event.block.timestamp
+    operator.addedAtBlock = event.block.number
+  }
+
+  operator.active = true
+  operator.wotsSignerId = event.params.wotsSignerId
+  operator.erc1271Contract = event.params.erc1271Contract as Bytes
+  operator.metadataURI = event.params.metadataURI
+  operator.removedAt = null
+  operator.removedAtBlock = null
+  operator.updatedAt = event.block.timestamp
+  operator.transactionHash = event.transaction.hash
+  operator.save()
+}
+
+export function handleOperatorWotsSignerUpdated(
+  event: OperatorWotsSignerUpdated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let operatorId = event.params.operator as Bytes
+  let operator = MultisigOperator.load(operatorId)
+  if (operator != null) {
+    operator.wotsSignerId = event.params.newWotsSignerId
+    operator.updatedAt = event.block.timestamp
+    operator.transactionHash = event.transaction.hash
+    operator.save()
+  }
+}
+
+export function handleDepositEpochCadenceUpdated(
+  event: DepositEpochCadenceUpdated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let state = getOrCreateBridgeState()
+  state.multisigDepositEpochCadence = event.params.cadence
+  state.save()
+
+  let policyState = getOrCreateMultisigPolicyState(event)
+  policyState.depositEpochCadence = event.params.cadence
+  policyState.save()
+}
+
+export function handleDepositIntakeOpenUpdated(
+  event: DepositIntakeOpenUpdated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let canonicalId = event.params.canonicalId
+  let msWallet = MultisigWallet.load(canonicalId)
+  if (msWallet != null) {
+    msWallet.depositIntakeOpen = event.params.open
+    msWallet.save()
+  }
+
+  let walletID = deriveWalletIDFromCanonicalId(canonicalId)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null) {
+    wallet.depositIntakeOpen = event.params.open
+    wallet.save()
+  }
+}
+
+export function handleChangePoolBatchStaged(
+  event: ChangePoolBatchStaged
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+  log.info(
+    "MultisigWalletRegistry ChangePoolBatchStaged canonicalId={} batchNonce={} slotCount={}",
+    [
+      event.params.canonicalId.toHexString(),
+      event.params.batchNonce.toString(),
+      event.params.slotCount.toString(),
+    ]
+  )
+}
+
+export function handleChangePoolBatchActivated(
+  event: ChangePoolBatchActivated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let canonicalId = event.params.canonicalId
+  let startIndex = event.params.startSlotIndex.toI32()
+  let slotCount = event.params.slotCount.toI32()
+  let totalPoolTail = event.params.totalPoolTail.toI32()
+
+  let msWallet = MultisigWallet.load(canonicalId)
+  if (msWallet != null) {
+    msWallet.changePoolTail = totalPoolTail
+    let avail = totalPoolTail - msWallet.changePoolCursor
+    msWallet.availableChangeSlots = avail > 0 ? avail : 0
+    msWallet.save()
+  }
+
+  let walletID = deriveWalletIDFromCanonicalId(canonicalId)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null) {
+    wallet.changePoolTail = totalPoolTail
+    let cursor = msWallet != null ? msWallet.changePoolCursor : 0
+    let avail = totalPoolTail - cursor
+    wallet.availableChangeSlots = avail > 0 ? avail : 0
+    wallet.save()
+  }
+
+  let registryContract = MultisigWalletRegistry.bind(event.address)
+  let maxSlots = slotCount > 32 ? 32 : slotCount
+  for (let i: i32 = 0; i < maxSlots; i++) {
+    let slotIndex = startIndex + i
+    let slotId = canonicalId.concatI32(slotIndex)
+    let slot = ChangePoolSlot.load(slotId)
+    if (slot == null) {
+      slot = new ChangePoolSlot(slotId)
+      slot.wallet = canonicalId
+      slot.canonicalId = canonicalId
+      slot.slotIndex = slotIndex
+    }
+    slot.batchNonce = event.params.batchNonce
+    slot.status = "AVAILABLE"
+    slot.activatedAt = event.block.timestamp
+    slot.transactionHash = event.transaction.hash
+
+    let shCall = registryContract.try_getChangePoolSlot(
+      canonicalId,
+      BigInt.fromI32(slotIndex)
+    )
+    if (!shCall.reverted) {
+      slot.scriptHash = shCall.value
+    }
+    slot.save()
+  }
+}
+
+export function handleDepositEpochBatchStaged(
+  event: DepositEpochBatchStaged
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+  log.info(
+    "MultisigWalletRegistry DepositEpochBatchStaged canonicalId={} batchNonce={} epochCount={}",
+    [
+      event.params.canonicalId.toHexString(),
+      event.params.batchNonce.toString(),
+      event.params.epochCount.toString(),
+    ]
+  )
+}
+
+export function handleDepositEpochBatchActivated(
+  event: DepositEpochBatchActivated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let canonicalId = event.params.canonicalId
+  let startIndex = event.params.startEpochIndex.toI32()
+  let epochCount = event.params.epochCount.toI32()
+  let activeEpoch = event.params.activeEpochIndex.toI32()
+
+  let msWallet = MultisigWallet.load(canonicalId)
+  if (msWallet != null) {
+    msWallet.activeDepositEpochIndex = activeEpoch
+    msWallet.save()
+  }
+
+  let walletID = deriveWalletIDFromCanonicalId(canonicalId)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null) {
+    wallet.activeDepositEpochIndex = activeEpoch
+    wallet.save()
+  }
+
+  let maxEpochs = epochCount > 16 ? 16 : epochCount
+  for (let i: i32 = 0; i < maxEpochs; i++) {
+    let epIndex = startIndex + i
+    let epId = canonicalId.concatI32(epIndex)
+    let ep = DepositEpoch.load(epId)
+    if (ep == null) {
+      ep = new DepositEpoch(epId)
+      ep.wallet = canonicalId
+      ep.canonicalId = canonicalId
+      ep.epochIndex = epIndex
+    }
+    ep.active = epIndex == activeEpoch
+    if (ep.active && ep.activatedAt === null) {
+      ep.activatedAt = event.block.timestamp
+    }
+    ep.stagedBatchNonce = event.params.batchNonce
+    ep.blockNumber = event.block.number
+    ep.transactionHash = event.transaction.hash
+    ep.save()
+  }
+}
+
+export function handleDepositEpochRotated(event: DepositEpochRotated): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let canonicalId = event.params.canonicalId
+  let epochIndex = event.params.epochIndex.toI32()
+
+  let msWallet = MultisigWallet.load(canonicalId)
+  if (msWallet != null) {
+    let prevEpId = canonicalId.concatI32(msWallet.activeDepositEpochIndex)
+    let prevEp = DepositEpoch.load(prevEpId)
+    if (prevEp != null && msWallet.activeDepositEpochIndex != epochIndex) {
+      prevEp.active = false
+      prevEp.save()
+    }
+    msWallet.activeDepositEpochIndex = epochIndex
+    msWallet.save()
+  }
+
+  let walletID = deriveWalletIDFromCanonicalId(canonicalId)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null) {
+    wallet.activeDepositEpochIndex = epochIndex
+    wallet.save()
+  }
+
+  let epId = canonicalId.concatI32(epochIndex)
+  let ep = DepositEpoch.load(epId)
+  if (ep == null) {
+    ep = new DepositEpoch(epId)
+    ep.wallet = canonicalId
+    ep.canonicalId = canonicalId
+    ep.epochIndex = epochIndex
+  }
+  ep.branchHash = event.params.branchHash
+  ep.active = true
+  ep.activatedAt = event.params.activatedAt
+  ep.blockNumber = event.block.number
+  ep.transactionHash = event.transaction.hash
+  ep.save()
+}
+
+export function handleMainUtxoScriptRotated(
+  event: MainUtxoScriptRotated
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let rotId = event.transaction.hash.concatI32(event.logIndex.toI32())
+  if (MainUtxoRotationEvent.load(rotId) != null) {
+    return
+  }
+
+  let canonicalId = event.params.canonicalId
+  let previousScriptHash = event.params.previousScriptHash
+  let newScriptHash = event.params.newScriptHash
+  let consumedSlotIndex = event.params.consumedSlotIndex.toI32()
+
+  let msWallet = MultisigWallet.load(canonicalId)
+  if (msWallet != null) {
+    msWallet.previousScriptHash = previousScriptHash
+    msWallet.currentScriptHash = newScriptHash
+    msWallet.epochCount = msWallet.epochCount + 1
+    msWallet.lastRotatedAt = event.block.timestamp
+    if (consumedSlotIndex + 1 > msWallet.changePoolCursor) {
+      msWallet.changePoolCursor = consumedSlotIndex + 1
+    }
+    let avail = msWallet.changePoolTail - msWallet.changePoolCursor
+    msWallet.availableChangeSlots = avail > 0 ? avail : 0
+    msWallet.save()
+  }
+
+  let walletID = deriveWalletIDFromCanonicalId(canonicalId)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null) {
+    wallet.previousScriptHash = previousScriptHash
+    wallet.currentScriptHash = newScriptHash
+    if (msWallet != null) {
+      wallet.changePoolCursor = msWallet.changePoolCursor
+      wallet.availableChangeSlots = msWallet.availableChangeSlots
+    }
+    wallet.save()
+  }
+
+  let slotId = canonicalId.concatI32(consumedSlotIndex)
+  let slot = ChangePoolSlot.load(slotId)
+  if (slot != null) {
+    slot.status = "CONSUMED"
+    slot.consumedAt = event.block.timestamp
+    slot.consumedTxHash = event.params.btcTxHash
+    slot.consumedOutputIndex = event.params.outputIndex
+    slot.save()
+  }
+
+  let rot = new MainUtxoRotationEvent(rotId)
+  if (msWallet != null) {
+    rot.wallet = canonicalId
+  }
+  rot.canonicalId = canonicalId
+  rot.previousScriptHash = previousScriptHash
+  rot.newScriptHash = newScriptHash
+  rot.consumedSlotIndex = consumedSlotIndex
+  rot.btcTxHash = event.params.btcTxHash
+  rot.outputIndex = event.params.outputIndex
+  rot.blockNumber = event.block.number
+  rot.timestamp = event.block.timestamp
+  rot.transactionHash = event.transaction.hash
+  rot.save()
+}
+
+export function handleMainUtxoDirectlyAdoptedRecorded(
+  event: MainUtxoDirectlyAdoptedRecorded
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let canonicalId = event.params.canonicalId
+  let scriptHash = event.params.scriptHash
+  let msWallet = MultisigWallet.load(canonicalId)
+  if (msWallet != null) {
+    msWallet.currentScriptHash = scriptHash
+    msWallet.save()
+  }
+
+  let walletID = deriveWalletIDFromCanonicalId(canonicalId)
+  let wallet = Wallet.load(walletID)
+  if (wallet != null) {
+    wallet.currentScriptHash = scriptHash
+    wallet.save()
+  }
+}
+
+export function handleIncomingMovingFundsScriptReserved(
+  event: IncomingMovingFundsScriptReserved
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let id = event.transaction.hash.concatI32(event.logIndex.toI32())
+  if (IncomingMovingFundsReservation.load(id) != null) {
+    return
+  }
+
+  let targetWallet = event.params.targetWallet
+  let consumedSlotIndex = event.params.consumedSlotIndex.toI32()
+  let msWallet = MultisigWallet.load(targetWallet)
+  if (msWallet != null) {
+    // Reserved from tail (poolTail decremented on-chain).
+    if (consumedSlotIndex < msWallet.changePoolTail) {
+      msWallet.changePoolTail = consumedSlotIndex
+    }
+    let avail = msWallet.changePoolTail - msWallet.changePoolCursor
+    msWallet.availableChangeSlots = avail > 0 ? avail : 0
+    msWallet.save()
+  }
+
+  let slotId = targetWallet.concatI32(consumedSlotIndex)
+  let slot = ChangePoolSlot.load(slotId)
+  if (slot != null) {
+    slot.status = "RESERVED_INCOMING_MOVING_FUNDS"
+    slot.reservedForSourceWallet = event.params.sourceWallet
+    slot.save()
+  }
+
+  let res = new IncomingMovingFundsReservation(id)
+  if (msWallet != null) {
+    res.wallet = targetWallet
+  }
+  res.sourceWallet = event.params.sourceWallet
+  res.targetWallet = targetWallet
+  res.scriptHash = event.params.scriptHash
+  res.consumedSlotIndex = consumedSlotIndex
+  res.blockNumber = event.block.number
+  res.timestamp = event.block.timestamp
+  res.transactionHash = event.transaction.hash
+  res.save()
+}
+
+export function handleEmergencyRecoveryScriptReserved(
+  event: EmergencyRecoveryScriptReserved
+): void {
+  if (!isActiveRegistry(event)) {
+    return
+  }
+
+  let destinationWallet = event.params.destinationWallet
+  let consumedSlotIndex = event.params.consumedSlotIndex.toI32()
+  let msWallet = MultisigWallet.load(destinationWallet)
+  if (msWallet != null) {
+    if (consumedSlotIndex < msWallet.changePoolTail) {
+      msWallet.changePoolTail = consumedSlotIndex
+    }
+    let avail = msWallet.changePoolTail - msWallet.changePoolCursor
+    msWallet.availableChangeSlots = avail > 0 ? avail : 0
+    msWallet.save()
+  }
+
+  let slotId = destinationWallet.concatI32(consumedSlotIndex)
+  let slot = ChangePoolSlot.load(slotId)
+  if (slot != null) {
+    slot.status = "RESERVED_EMERGENCY_RECOVERY"
+    slot.reservedForSourceWallet = event.params.sourceWallet
+    slot.save()
   }
 }

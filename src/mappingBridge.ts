@@ -12,8 +12,10 @@ import {
     GovernanceTransferred,
     Initialized,
     LegacyFraudChallengeMigrated,
+    LegacyMovingFundsTargetsDisabledUpdated,
     LegacyWalletCreationDisabledUpdated,
     LifecycleRouterSet,
+    MainUtxoDirectlyAdopted,
     MovedFundsSweepTimedOut,
     MovedFundsSwept,
     MovingFundsBelowDustReported,
@@ -39,6 +41,7 @@ import {
     SubmitDepositSweepProofCall,
     SubmitRedemptionProofCall,
     TreasuryUpdated,
+    V7RestorationRecorded,
     VaultStatusUpdated,
     WalletClosed,
     WalletClosing,
@@ -52,6 +55,7 @@ import {MultisigWalletRegistry} from "../generated/Bridge/MultisigWalletRegistry
 import {Address, BigInt, ByteArray, Bytes, crypto, ethereum, log} from '@graphprotocol/graph-ts'
 import {
     BridgeState,
+    MainUtxoDirectAdoption,
     MultisigEmergencyRecovery,
     MultisigOperator,
     MultisigPolicyState,
@@ -59,7 +63,10 @@ import {
     Wallet,
     WalletSchemeChange
 } from "../generated/schema"
-import {MultisigWalletRegistry as MultisigWalletRegistryTemplate} from "../generated/templates"
+import {
+    KeccakMerkleWotsVerifier as KeccakMerkleWotsVerifierTemplate,
+    MultisigWalletRegistry as MultisigWalletRegistryTemplate
+} from "../generated/templates"
 import {
     getOrCreateDeposit,
     getOrCreateRedemption,
@@ -107,6 +114,7 @@ function getOrCreateBridgeState(): BridgeState {
         // since the only available scheme then was ECDSA.
         state.currentScheme = SCHEME_ECDSA
         state.legacyWalletCreationDisabled = false
+        state.legacyMovingFundsTargetsDisabled = false
         state.multisigMovingFundsTargetsEnabled = false
         state.multisigEpochRotationEnabled = false
     }
@@ -782,6 +790,26 @@ function backfillMultisigWalletRegistryState(
         policyState.depositRevealGracePeriod = gracePeriodCall.value
     }
 
+    let cadenceCall = registryContract.try_depositEpochCadence()
+    if (!cadenceCall.reverted) {
+        state.multisigDepositEpochCadence = cadenceCall.value
+        policyState.depositEpochCadence = cadenceCall.value
+    }
+
+    let wotsCall = registryContract.try_wotsVerifier()
+    if (!wotsCall.reverted) {
+        let wotsAddr = wotsCall.value
+        let prevWots = state.wotsVerifier
+        state.wotsVerifier = wotsAddr as Bytes
+        policyState.wotsVerifier = wotsAddr as Bytes
+        if (
+            !wotsAddr.equals(Address.zero()) &&
+            (prevWots === null || !prevWots.equals(wotsAddr))
+        ) {
+            KeccakMerkleWotsVerifierTemplate.create(wotsAddr)
+        }
+    }
+
     let operatorCountCall = registryContract.try_getOperatorCount()
     if (operatorCountCall.reverted) {
         log.warning(
@@ -944,4 +972,61 @@ export function handleMultisigEmergencyRecoveryReconciled(
             event.params.destinationWalletId.toHexString()
         ]
     )
+}
+
+export function handleMainUtxoDirectlyAdopted(
+    event: MainUtxoDirectlyAdopted
+): void {
+    let adoptionId = event.transaction.hash.concatI32(event.logIndex.toI32())
+    if (MainUtxoDirectAdoption.load(adoptionId) != null) {
+        return
+    }
+
+    let canonicalId = event.params.walletPubKeyHash
+    let scriptHash = event.params.scriptHash
+    let msWallet = MultisigWallet.load(canonicalId)
+    if (msWallet != null) {
+        msWallet.currentScriptHash = scriptHash
+        msWallet.save()
+    }
+    let walletID = Bytes.fromUint8Array(
+        Utils.bytesToUint8Array(
+            Bytes.fromHexString("0x000000000000000000000000").concat(canonicalId)
+        )
+    )
+    let wallet = Wallet.load(walletID)
+    if (wallet != null) {
+        wallet.currentScriptHash = scriptHash
+        wallet.save()
+    }
+
+    let adoption = new MainUtxoDirectAdoption(adoptionId)
+    if (msWallet != null) {
+        adoption.wallet = canonicalId
+    }
+    adoption.canonicalId = canonicalId
+    adoption.movingFundsTxHash = event.params.movingFundsTxHash
+    adoption.outputIndex = event.params.outputIndex
+    adoption.outputValue = event.params.outputValue
+    adoption.scriptHash = scriptHash
+    adoption.blockNumber = event.block.number
+    adoption.timestamp = event.block.timestamp
+    adoption.transactionHash = event.transaction.hash
+    adoption.save()
+}
+
+export function handleLegacyMovingFundsTargetsDisabledUpdated(
+    event: LegacyMovingFundsTargetsDisabledUpdated
+): void {
+    let state = getOrCreateBridgeState()
+    state.legacyMovingFundsTargetsDisabled = event.params.disabled
+    state.save()
+}
+
+export function handleV7RestorationRecorded(
+    event: V7RestorationRecorded
+): void {
+    let state = getOrCreateBridgeState()
+    state.v7RestoredAt = event.params.restoredAt
+    state.save()
 }

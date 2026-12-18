@@ -12,6 +12,10 @@ const registryMappingPath = new URL(
   "../src/mappingMultisigWalletRegistry.ts",
   import.meta.url,
 );
+const wotsMappingPath = new URL(
+  "../src/mappingKeccakMerkleWotsVerifier.ts",
+  import.meta.url,
+);
 
 class GraphBigInt {
   constructor(value) { this.value = BigInt(value); Object.freeze(this); }
@@ -117,15 +121,20 @@ export async function createBridgeHarness({
   endOfBlockDivisor = 500,
   mappingSource = readFileSync(mappingPath, "utf8"),
   registryMappingSource = readFileSync(registryMappingPath, "utf8"),
+  wotsMappingSource = readFileSync(wotsMappingPath, "utf8"),
 } = {}) {
   const BridgeState = entityType(() => ({
     depositTreasuryFeeDivisor: null,
     multisigWalletRegistry: null,
     multisigSlasher: null,
+    wotsVerifier: null,
     legacyWalletCreationDisabled: false,
+    legacyMovingFundsTargetsDisabled: false,
     multisigMovingFundsTargetsEnabled: false,
     multisigEpochRotationEnabled: false,
     multisigDepositRevealGracePeriod: null,
+    multisigDepositEpochCadence: null,
+    v7RestoredAt: null,
   }));
   const Deposit = entityType(() => ({
     status: "UNKNOWN", amount: integer(0), treasuryFee: integer(0),
@@ -152,14 +161,30 @@ export async function createBridgeHarness({
     approved: false, threshold: 0, count: 0, revokedAt: null, revokedAtBlock: null,
   }));
   const MultisigPolicyState = entityType(() => ({
-    registry: null, slasher: null, epochRotationEnabled: false,
-    depositRevealGracePeriod: integer(21600),
+    registry: null, slasher: null, wotsVerifier: null, epochRotationEnabled: false,
+    depositRevealGracePeriod: integer(21600), depositEpochCadence: null,
   }));
+  const ChangePoolSlot = entityType(() => ({
+    status: "AVAILABLE", scriptHash: null, consumedAt: null,
+    consumedTxHash: null, consumedOutputIndex: null, reservedForSourceWallet: null,
+  }));
+  const DepositEpoch = entityType(() => ({
+    active: false, branchHash: null, activatedAt: null, stagedBatchNonce: null,
+  }));
+  const MainUtxoRotationEvent = entityType(() => ({ wallet: null }));
+  const MainUtxoDirectAdoption = entityType(() => ({ wallet: null }));
+  const IncomingMovingFundsReservation = entityType(() => ({ wallet: null }));
+  const WotsSignerState = entityType(() => ({
+    active: true, consumedLeaves: 0, remainingLeaves: 0, lastLeafIndex: 0, lastRotationAt: null,
+  }));
+  const WotsSignatureConsumption = entityType(() => ({ signer: null }));
+  const WotsRootRotation = entityType(() => ({ signer: null }));
 
   const loadOrCreate = (Type, id) => Type.load(id) ?? new Type(id);
   const depositCalls = new Map();
   const registryStateByAddress = new Map();
   const createdTemplates = [];
+  const createdWotsTemplates = [];
   const warnings = [];
   let parameterCalls = 0;
   let sequence = 0;
@@ -183,6 +208,26 @@ export async function createBridgeHarness({
         try_depositRevealGracePeriod() {
           if (revertSet.has("depositRevealGracePeriod")) return { reverted: true };
           return { reverted: false, value: integer(cfg.depositRevealGracePeriod ?? 21600) };
+        },
+        try_depositEpochCadence() {
+          if (revertSet.has("depositEpochCadence") || cfg.depositEpochCadence === undefined) {
+            return { reverted: true };
+          }
+          return { reverted: false, value: integer(cfg.depositEpochCadence) };
+        },
+        try_wotsVerifier() {
+          if (revertSet.has("wotsVerifier") || !cfg.wotsVerifier) {
+            return { reverted: true };
+          }
+          return { reverted: false, value: cfg.wotsVerifier };
+        },
+        try_getChangePoolSlot(canonicalId, slotIndex) {
+          const slots = cfg.changePoolSlots ?? new Map();
+          const k = `${key(canonicalId)}:${slotIndex.toI32()}`;
+          if (revertSet.has("getChangePoolSlot") || !slots.has(k)) {
+            return { reverted: true };
+          }
+          return { reverted: false, value: slots.get(k) };
         },
         try_getOperatorCount() {
           if (revertSet.has("getOperatorCount")) return { reverted: true };
@@ -258,9 +303,13 @@ export async function createBridgeHarness({
     "../generated/templates/MultisigWalletRegistry/MultisigWalletRegistry": {
       MultisigWalletRegistry: multisigRegistryBinding,
     },
+    "../generated/templates/KeccakMerkleWotsVerifier/KeccakMerkleWotsVerifier": {},
     "../generated/templates": {
       MultisigWalletRegistry: {
         create: (registryAddr) => { createdTemplates.push(registryAddr); },
+      },
+      KeccakMerkleWotsVerifier: {
+        create: (wotsAddr) => { createdWotsTemplates.push(wotsAddr); },
       },
     },
     "@graphprotocol/graph-ts": {
@@ -269,7 +318,12 @@ export async function createBridgeHarness({
     },
     "../generated/schema": {
       BridgeState,
+      ChangePoolSlot,
+      DepositEpoch,
       EmergencyKeySet,
+      IncomingMovingFundsReservation,
+      MainUtxoDirectAdoption,
+      MainUtxoRotationEvent,
       MultisigDepositorPolicy,
       MultisigEmergencyRecovery,
       MultisigOperator,
@@ -279,6 +333,9 @@ export async function createBridgeHarness({
       MultisigWalletTimeout,
       Wallet,
       WalletSchemeChange,
+      WotsRootRotation,
+      WotsSignatureConsumption,
+      WotsSignerState,
     },
     "./utils/helper": {
       getOrCreateDeposit: (id) => loadOrCreate(Deposit, id),
@@ -305,6 +362,12 @@ export async function createBridgeHarness({
     baseExports,
     context,
   );
+  const wotsHandlers = await linkMapping(
+    wotsMappingSource,
+    wotsMappingPath.href,
+    baseExports,
+    context,
+  );
 
   function event(params, overrides = {}) {
     sequence++;
@@ -319,7 +382,8 @@ export async function createBridgeHarness({
     };
   }
   return {
-    handlers, registryHandlers, event, bytes, address, integer, Address, warnings, createdTemplates,
+    handlers, registryHandlers, wotsHandlers, event, bytes, address, integer, Address,
+    warnings, createdTemplates, createdWotsTemplates,
     setRegistryState: (registryAddr, state) => { registryStateByAddress.set(key(registryAddr), state); },
     state: () => BridgeState.load("singleton"),
     policyState: () => MultisigPolicyState.load("singleton"),
@@ -334,6 +398,14 @@ export async function createBridgeHarness({
     emergencyRecoveries: () => MultisigEmergencyRecovery.all(),
     epochRotations: () => MultisigWalletEpochRotation.all(),
     walletTimeouts: () => MultisigWalletTimeout.all(),
+    changePoolSlots: () => ChangePoolSlot.all(),
+    depositEpochs: () => DepositEpoch.all(),
+    mainUtxoRotations: () => MainUtxoRotationEvent.all(),
+    directAdoptions: () => MainUtxoDirectAdoption.all(),
+    incomingReservations: () => IncomingMovingFundsReservation.all(),
+    wotsSigner: (id) => WotsSignerState.load(id),
+    wotsConsumptions: () => WotsSignatureConsumption.all(),
+    wotsRotations: () => WotsRootRotation.all(),
     parameterCalls: () => parameterCalls,
     initialize: (version = 1) => handlers.handleInitialized(event({ version })),
     update: (divisor) => handlers.handleDepositParametersUpdated(event({

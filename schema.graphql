@@ -254,14 +254,22 @@ type Wallet @entity(immutable: false) {
     emergencyCount: Int
     currentScriptHash: Bytes
     genesisScriptHash: Bytes
+    previousScriptHash: Bytes
     operatorSetHash: Bytes
     emergencyKeySetHash: Bytes
+    changePoolCursor: Int
+    changePoolTail: Int
+    availableChangeSlots: Int
+    activeDepositEpochIndex: Int
+    depositIntakeOpen: Boolean
 }
 
 "Named professional operator managed by MultisigWalletRegistry."
 type MultisigOperator @entity(immutable: false) {
     id: Bytes!
     active: Boolean!
+    wotsSignerId: Bytes
+    erc1271Contract: Bytes
     metadataURI: String!
     addedAt: BigInt!
     addedAtBlock: BigInt!
@@ -271,7 +279,7 @@ type MultisigOperator @entity(immutable: false) {
     transactionHash: Bytes!
 }
 
-"Multisig wallet registered via MultisigWalletRegistry (Template v1 or Template v2)."
+"Multisig wallet registered via MultisigWalletRegistry (Template v1, v2, or Path B-Decoupled v3)."
 type MultisigWallet @entity(immutable: false) {
     "20-byte canonical wallet ID: RIPEMD160(SHA256(genesisWitnessScript))."
     id: Bytes!
@@ -290,6 +298,11 @@ type MultisigWallet @entity(immutable: false) {
     emergencyKeySetHash: Bytes!
     epochCount: Int!
     lastRotatedAt: BigInt
+    changePoolCursor: Int!
+    changePoolTail: Int!
+    availableChangeSlots: Int!
+    activeDepositEpochIndex: Int!
+    depositIntakeOpen: Boolean!
     closed: Boolean!
     terminated: Boolean!
     timeoutCount: Int!
@@ -299,6 +312,11 @@ type MultisigWallet @entity(immutable: false) {
     epochRotations: [MultisigWalletEpochRotation!]! @derivedFrom(field: "wallet")
     timeouts: [MultisigWalletTimeout!]! @derivedFrom(field: "wallet")
     emergencyRecoveries: [MultisigEmergencyRecovery!]! @derivedFrom(field: "wallet")
+    changePoolSlots: [ChangePoolSlot!]! @derivedFrom(field: "wallet")
+    depositEpochs: [DepositEpoch!]! @derivedFrom(field: "wallet")
+    mainUtxoRotations: [MainUtxoRotationEvent!]! @derivedFrom(field: "wallet")
+    directAdoptions: [MainUtxoDirectAdoption!]! @derivedFrom(field: "wallet")
+    incomingMovingFundsReservations: [IncomingMovingFundsReservation!]! @derivedFrom(field: "wallet")
 }
 
 "Immutable audit log of MultisigWalletEpochRotated events."
@@ -369,10 +387,132 @@ type MultisigPolicyState @entity(immutable: false) {
     id: ID!
     registry: Bytes
     slasher: Bytes
+    wotsVerifier: Bytes
     epochRotationEnabled: Boolean!
     depositRevealGracePeriod: BigInt!
+    depositEpochCadence: BigInt
     updatedAt: BigInt!
     updatedAtBlock: BigInt!
+    transactionHash: Bytes!
+}
+
+"One-time change-script slot in a Template v3 wallet's Path B-Decoupled change pool."
+type ChangePoolSlot @entity(immutable: false) {
+    id: Bytes!
+    wallet: MultisigWallet!
+    canonicalId: Bytes!
+    slotIndex: Int!
+    scriptHash: Bytes
+    batchNonce: BigInt!
+    status: String!
+    activatedAt: BigInt!
+    consumedAt: BigInt
+    consumedTxHash: Bytes
+    consumedOutputIndex: BigInt
+    reservedForSourceWallet: Bytes
+    transactionHash: Bytes!
+}
+
+"Weekly deposit-intake epoch on a Path B-Decoupled Template v3 wallet."
+type DepositEpoch @entity(immutable: false) {
+    id: Bytes!
+    wallet: MultisigWallet!
+    canonicalId: Bytes!
+    epochIndex: Int!
+    branchHash: Bytes
+    active: Boolean!
+    activatedAt: BigInt
+    stagedBatchNonce: BigInt
+    blockNumber: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit log of Path B-Decoupled MainUtxoScriptRotated events."
+type MainUtxoRotationEvent @entity(immutable: true) {
+    id: Bytes!
+    wallet: MultisigWallet
+    canonicalId: Bytes!
+    previousScriptHash: Bytes!
+    newScriptHash: Bytes!
+    consumedSlotIndex: Int!
+    btcTxHash: Bytes!
+    outputIndex: BigInt!
+    blockNumber: BigInt!
+    timestamp: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit log of Bridge.MainUtxoDirectlyAdopted events (Path B-Decoupled DMA)."
+type MainUtxoDirectAdoption @entity(immutable: true) {
+    id: Bytes!
+    wallet: MultisigWallet
+    canonicalId: Bytes!
+    movingFundsTxHash: Bytes!
+    outputIndex: BigInt!
+    outputValue: BigInt!
+    scriptHash: Bytes!
+    blockNumber: BigInt!
+    timestamp: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit log of reserved incoming MovingFunds change-pool scripts."
+type IncomingMovingFundsReservation @entity(immutable: true) {
+    id: Bytes!
+    wallet: MultisigWallet
+    sourceWallet: Bytes!
+    targetWallet: Bytes!
+    scriptHash: Bytes!
+    consumedSlotIndex: Int!
+    blockNumber: BigInt!
+    timestamp: BigInt!
+    transactionHash: Bytes!
+}
+
+"On-chain state of a KeccakMerkleWotsVerifier hash-based signer."
+type WotsSignerState @entity(immutable: false) {
+    id: Bytes!
+    signerId: Bytes!
+    active: Boolean!
+    merkleRoot: Bytes!
+    rootEpoch: Int!
+    treeHeight: Int!
+    totalLeaves: Int!
+    consumedLeaves: Int!
+    remainingLeaves: Int!
+    lastLeafIndex: Int
+    lastRotationAt: BigInt
+    registeredAt: BigInt!
+    updatedAt: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit log of KeccakMerkleWotsVerifier.SignatureConsumed events."
+type WotsSignatureConsumption @entity(immutable: true) {
+    id: Bytes!
+    signer: WotsSignerState
+    signerId: Bytes!
+    consumer: Bytes!
+    rootEpoch: Int!
+    leafIndex: Int!
+    messageDigest: Bytes!
+    blockNumber: BigInt!
+    timestamp: BigInt!
+    transactionHash: Bytes!
+}
+
+"Immutable audit log of KeccakMerkleWotsVerifier.MerkleRootRotated events."
+type WotsRootRotation @entity(immutable: true) {
+    id: Bytes!
+    signer: WotsSignerState
+    signerId: Bytes!
+    oldRootEpoch: Int!
+    newRootEpoch: Int!
+    leafIndex: Int!
+    newRoot: Bytes!
+    newTreeHeight: Int!
+    blockNumber: BigInt!
+    timestamp: BigInt!
     transactionHash: Bytes!
 }
 
@@ -408,10 +548,14 @@ type BridgeState @entity(immutable: false) {
     # Multisig wallet governance state
     multisigWalletRegistry: Bytes
     multisigSlasher: Bytes
+    wotsVerifier: Bytes
     legacyWalletCreationDisabled: Boolean!
+    legacyMovingFundsTargetsDisabled: Boolean!
     multisigMovingFundsTargetsEnabled: Boolean!
     multisigEpochRotationEnabled: Boolean!
     multisigDepositRevealGracePeriod: BigInt
+    multisigDepositEpochCadence: BigInt
+    v7RestoredAt: BigInt
 }
 
 # C-1 prep: append-only audit log of scheme flips. Each entry is
