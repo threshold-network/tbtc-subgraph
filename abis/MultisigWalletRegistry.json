@@ -1,21 +1,296 @@
 [
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_bridge",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "_owner",
+        "type": "address"
+      },
+      {
+        "internalType": "contract IKeccakMerkleWotsVerifier",
+        "name": "_wotsVerifier",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
     "anonymous": false,
     "inputs": [
       {
         "indexed": true,
-        "internalType": "address",
-        "name": "operator",
-        "type": "address"
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
       },
       {
         "indexed": false,
-        "internalType": "string",
-        "name": "metadataURI",
-        "type": "string"
+        "internalType": "uint32",
+        "name": "startSlotIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "slotCount",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "totalPoolTail",
+        "type": "uint32"
       }
     ],
-    "name": "OperatorAdded",
+    "name": "ChangePoolBatchActivated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "slotCount",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "scriptHashesHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes20[][]",
+        "name": "slotOperatorPubKeyHashes",
+        "type": "bytes20[][]"
+      }
+    ],
+    "name": "ChangePoolBatchStaged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "startEpochIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "epochCount",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "activeEpochIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "DepositEpochBatchActivated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "epochCount",
+        "type": "uint32"
+      }
+    ],
+    "name": "DepositEpochBatchStaged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "cadence",
+        "type": "uint32"
+      }
+    ],
+    "name": "DepositEpochCadenceUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint32",
+        "name": "epochIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "branchHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "activatedAt",
+        "type": "uint32"
+      }
+    ],
+    "name": "DepositEpochRotated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "open",
+        "type": "bool"
+      }
+    ],
+    "name": "DepositIntakeOpenUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "depositScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "depositEpochIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "DepositOutpointRecorded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "gracePeriod",
+        "type": "uint32"
+      }
+    ],
+    "name": "DepositRevealGracePeriodUpdated",
     "type": "event"
   },
   {
@@ -24,11 +299,17 @@
       {
         "indexed": true,
         "internalType": "address",
-        "name": "operator",
+        "name": "depositor",
         "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "deprecated",
+        "type": "bool"
       }
     ],
-    "name": "OperatorRemoved",
+    "name": "DeprecatedDepositorUpdated",
     "type": "event"
   },
   {
@@ -67,6 +348,174 @@
       }
     ],
     "name": "EmergencyKeySetRevoked",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "destinationWallet",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "consumedSlotIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "EmergencyRecoveryScriptReserved",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "depositor",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "allowed",
+        "type": "bool"
+      }
+    ],
+    "name": "ExtraDataDepositorAllowlistUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "targetWallet",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "consumedSlotIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "IncomingMovingFundsScriptReserved",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "MainUtxoDirectlyAdoptedRecorded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "previousScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "newScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "consumedSlotIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "MainUtxoScriptRotated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "MultisigWalletClosedNotified",
     "type": "event"
   },
   {
@@ -144,78 +593,9 @@
         "internalType": "bytes20",
         "name": "canonicalId",
         "type": "bytes20"
-      },
-      {
-        "indexed": true,
-        "internalType": "bytes32",
-        "name": "previousScriptHash",
-        "type": "bytes32"
-      },
-      {
-        "indexed": true,
-        "internalType": "bytes32",
-        "name": "newScriptHash",
-        "type": "bytes32"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint32",
-        "name": "rotatedAt",
-        "type": "uint32"
       }
     ],
-    "name": "MultisigWalletEpochRotated",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "depositor",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "allowed",
-        "type": "bool"
-      }
-    ],
-    "name": "ExtraDataDepositorAllowlistUpdated",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "depositor",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "deprecated",
-        "type": "bool"
-      }
-    ],
-    "name": "DeprecatedDepositorUpdated",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "newSlasher",
-        "type": "address"
-      }
-    ],
-    "name": "SlasherUpdated",
+    "name": "MultisigWalletTerminatedNotified",
     "type": "event"
   },
   {
@@ -248,12 +628,30 @@
     "inputs": [
       {
         "indexed": true,
-        "internalType": "bytes20",
-        "name": "canonicalId",
-        "type": "bytes20"
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "wotsSignerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "erc1271Contract",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "metadataURI",
+        "type": "string"
       }
     ],
-    "name": "MultisigWalletClosedNotified",
+    "name": "OperatorAdded",
     "type": "event"
   },
   {
@@ -261,39 +659,313 @@
     "inputs": [
       {
         "indexed": true,
-        "internalType": "bytes20",
-        "name": "canonicalId",
-        "type": "bytes20"
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
       }
     ],
-    "name": "MultisigWalletTerminatedNotified",
+    "name": "OperatorRemoved",
     "type": "event"
   },
   {
     "anonymous": false,
     "inputs": [
       {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "enabled",
-        "type": "bool"
+        "indexed": true,
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "oldWotsSignerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "newWotsSignerId",
+        "type": "bytes32"
       }
     ],
-    "name": "EpochRotationEnabledUpdated",
+    "name": "OperatorWotsSignerUpdated",
     "type": "event"
   },
   {
     "anonymous": false,
     "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "previousOwner",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
+    "name": "OwnershipTransferred",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "signerId",
+        "type": "bytes32"
+      },
       {
         "indexed": false,
         "internalType": "uint32",
-        "name": "gracePeriod",
+        "name": "leafIndex",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "attestedCount",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "requiredCount",
+        "type": "uint8"
+      }
+    ],
+    "name": "ProposalAttested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "ProposalPurged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "newSlasher",
+        "type": "address"
+      }
+    ],
+    "name": "SlasherUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "initialMainScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "walletNonce",
+        "type": "uint256"
+      }
+    ],
+    "name": "WalletRegistrationStaged",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "DEFAULT_DEPOSIT_EPOCH_CADENCE",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
         "type": "uint32"
       }
     ],
-    "name": "DepositRevealGracePeriodUpdated",
-    "type": "event"
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "DEFAULT_DEPOSIT_REVEAL_GRACE_PERIOD",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_CHANGE_POOL_BATCH_SIZE",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TEMPLATE_V3_HASHED_CSV_EMERGENCY",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TIMEOUT_FRAUD_CHALLENGE",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TIMEOUT_MOVED_FUNDS_SWEEP",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TIMEOUT_MOVING_FUNDS",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TIMEOUT_REDEMPTION",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes20[][]",
+        "name": "slotOperatorPubKeyHashes",
+        "type": "bytes20[][]"
+      }
+    ],
+    "name": "activateChangePoolBatch",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "wotsSignerId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "erc1271Contract",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "metadataURI",
+        "type": "string"
+      }
+    ],
+    "name": "addOperator",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
   },
   {
     "inputs": [
@@ -303,12 +975,947 @@
         "type": "bytes20"
       }
     ],
-    "name": "isMultisigWallet",
+    "name": "advanceActiveDepositEpoch",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "newActiveEpochIndex",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint8",
+        "name": "emergencyThreshold",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes20[]",
+        "name": "emergencyPubKeyHashes",
+        "type": "bytes20[]"
+      }
+    ],
+    "name": "approveEmergencyKeySet",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "emergencyKeySetHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32[]",
+        "name": "signerIds",
+        "type": "bytes32[]"
+      },
+      {
+        "internalType": "uint32[]",
+        "name": "leafIndices",
+        "type": "uint32[]"
+      },
+      {
+        "internalType": "bytes[]",
+        "name": "wotsSigs",
+        "type": "bytes[]"
+      },
+      {
+        "internalType": "bytes32[][]",
+        "name": "authPaths",
+        "type": "bytes32[][]"
+      },
+      {
+        "internalType": "bytes20[][]",
+        "name": "slotOperatorPubKeyHashes",
+        "type": "bytes20[][]"
+      }
+    ],
+    "name": "attestAndActivateChangePoolBatch",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "signerId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "leafIndex",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes",
+        "name": "wotsSig",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes32[]",
+        "name": "authPath",
+        "type": "bytes32[]"
+      }
+    ],
+    "name": "attestProposal",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32[]",
+        "name": "signerIds",
+        "type": "bytes32[]"
+      },
+      {
+        "internalType": "uint32[]",
+        "name": "leafIndices",
+        "type": "uint32[]"
+      },
+      {
+        "internalType": "bytes[]",
+        "name": "wotsSigs",
+        "type": "bytes[]"
+      },
+      {
+        "internalType": "bytes32[][]",
+        "name": "authPaths",
+        "type": "bytes32[][]"
+      }
+    ],
+    "name": "attestProposalBatch",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "bridge",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "changePoolBatchNonce",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "changePoolCursor",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "changePoolLength",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "changePoolTail",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "targetWallet",
+        "type": "bytes20"
+      }
+    ],
+    "name": "clearIncomingMovingFundsScript",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "expectedChangeScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "consumeNextChangeScript",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "consumedSlotIndex",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "depositEpochBatchNonce",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "depositEpochCadence",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "depositRevealGracePeriod",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "epochRotationEnabled",
     "outputs": [
       {
         "internalType": "bool",
         "name": "",
         "type": "bool"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "estimateWalletInputVBytes",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "finalizeWalletRegistration",
+    "outputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getActiveDepositEpoch",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "epochIndex",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "branchHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "activatedAt",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "emergencyKeySetHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "getApprovedEmergencyKeySet",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "approved",
+        "type": "bool"
+      },
+      {
+        "internalType": "uint8",
+        "name": "threshold",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint8",
+        "name": "count",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes20[]",
+        "name": "pubKeyHashes",
+        "type": "bytes20[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint32",
+        "name": "slotIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "getChangePoolSlot",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getChangePoolStatus",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "consumedCursor",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "poolTail",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "availableSlots",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "nextChangeScriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getDepositEpochCount",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint32",
+        "name": "epochIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "getDepositEpochKeyHashes",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "threshold",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes20[]",
+        "name": "operatorPubKeyHashes",
+        "type": "bytes20[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint32",
+        "name": "epochIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "getDepositEpochPolicy",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "branchHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "activatedAt",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bool",
+        "name": "active",
+        "type": "bool"
+      },
+      {
+        "internalType": "bytes20[]",
+        "name": "operatorPubKeyHashes",
+        "type": "bytes20[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getDepositMultisigBranch",
+    "outputs": [
+      {
+        "internalType": "bytes",
+        "name": "",
+        "type": "bytes"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint32",
+        "name": "epochIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "getDepositMultisigBranchForEpoch",
+    "outputs": [
+      {
+        "internalType": "bytes",
+        "name": "",
+        "type": "bytes"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "targetWallet",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getIncomingMovingFundsScript",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      }
+    ],
+    "name": "getOperatorActiveWalletCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getOperatorCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "getOutpointPolicy",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes20",
+            "name": "canonicalWalletId",
+            "type": "bytes20"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "scriptHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "poolOrEpochIndex",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bool",
+            "name": "isChangeScript",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "exists",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct IMultisigWalletRegistry.OutpointRecord",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "getProposalStatus",
+    "outputs": [
+      {
+        "internalType": "enum MultisigRegistryProposals.ProposalKind",
+        "name": "kind",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint8",
+        "name": "attestedCount",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint8",
+        "name": "requiredCount",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bool",
+        "name": "executed",
+        "type": "bool"
+      },
+      {
+        "internalType": "uint32",
+        "name": "expiresAt",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint32",
+        "name": "window",
+        "type": "uint32"
+      }
+    ],
+    "name": "getUpcomingChangeScriptHashes",
+    "outputs": [
+      {
+        "internalType": "bytes32[]",
+        "name": "result",
+        "type": "bytes32[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getWalletDepositKeyHashes",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "threshold",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes20[]",
+        "name": "operatorPubKeyHashes",
+        "type": "bytes20[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getWalletPolicy",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint8",
+            "name": "threshold",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "operatorCount",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "templateVersion",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "depositTemplateVersion",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "csvBlocks",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint8",
+            "name": "emergencyThreshold",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "emergencyCount",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "registeredAt",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "genesisScriptHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "currentScriptHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "operatorSetHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "emergencyKeySetHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes20[]",
+            "name": "operatorPubKeyHashes",
+            "type": "bytes20[]"
+          },
+          {
+            "internalType": "address[]",
+            "name": "walletOperators",
+            "type": "address[]"
+          }
+        ],
+        "internalType": "struct IMultisigWalletRegistry.WalletPolicy",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "getWalletPreviousScriptHash",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "prevScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "rotatedAt",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "gracePeriod",
+        "type": "uint32"
       }
     ],
     "stateMutability": "view",
@@ -353,8 +1960,317 @@
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      }
+    ],
+    "name": "isActiveOperator",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "depositor",
+        "type": "address"
+      }
+    ],
+    "name": "isAllowedDepositor",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "isChangeScriptQueued",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "isDepositIntakeOpen",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "depositor",
+        "type": "address"
+      }
+    ],
+    "name": "isDeprecatedDepositor",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "emergencyKeySetHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "isEmergencyKeySetApproved",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "keyHash",
+        "type": "bytes20"
+      }
+    ],
+    "name": "isEmergencyPubKeyHash",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "depositor",
+        "type": "address"
+      }
+    ],
+    "name": "isExtraDataDepositorAllowed",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "isHealthyMovingFundsTarget",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "isMultisigWallet",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "keyHash",
+        "type": "bytes20"
+      }
+    ],
+    "name": "isOperatorKeyHashUsed",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "isProtectedMultisigScriptHash",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "isProtectedWalletScriptHash",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "isScriptHashUsed",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      }
+    ],
+    "name": "isWalletOperator",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "lastRotationAt",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [],
-    "name": "getOperatorCount",
+    "name": "nextWalletNonce",
     "outputs": [
       {
         "internalType": "uint256",
@@ -368,8 +2284,156 @@
   {
     "inputs": [
       {
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "destinationWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bool",
+        "name": "destUnfunded",
+        "type": "bool"
+      }
+    ],
+    "name": "onEmergencyRecoveryReceived",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "targetWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "onIncomingMovingFundsReceived",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "onMainUtxoDirectlyAdopted",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "onWalletClosed",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "onWalletTerminated",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint8",
+        "name": "reason",
+        "type": "uint8"
+      },
+      {
         "internalType": "uint256",
-        "name": "",
+        "name": "slashAmount",
+        "type": "uint256"
+      }
+    ],
+    "name": "onWalletTimeout",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "index",
         "type": "uint256"
       }
     ],
@@ -388,7 +2452,7 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "",
+        "name": "operator",
         "type": "address"
       }
     ],
@@ -410,12 +2474,488 @@
         "type": "uint32"
       },
       {
+        "internalType": "bytes32",
+        "name": "wotsSignerId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "erc1271Contract",
+        "type": "address"
+      },
+      {
         "internalType": "string",
         "name": "metadataURI",
         "type": "string"
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "outpointKey",
+        "type": "bytes32"
+      }
+    ],
+    "name": "outpointPolicy",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes20",
+            "name": "canonicalWalletId",
+            "type": "bytes20"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "scriptHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "poolOrEpochIndex",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bool",
+            "name": "isChangeScript",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "exists",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct IMultisigWalletRegistry.OutpointRecord",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "owner",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "peekNextChangeScript",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "previousScriptHash",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "purgeExpiredProposal",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "btcTxHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "outputIndex",
+        "type": "uint32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "depositScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "depositEpochIndex",
+        "type": "uint32"
+      }
+    ],
+    "name": "recordDepositOutpoint",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registeredWalletsCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "remainingChangeScripts",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      }
+    ],
+    "name": "removeOperator",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "internalType": "bool",
+        "name": "force",
+        "type": "bool"
+      }
+    ],
+    "name": "removeOperatorWithForce",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "renounceOwnership",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "name": "requestWalletMigration",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "destinationWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      }
+    ],
+    "name": "reserveEmergencyRecoveryScript",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "targetWallet",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "sourceWallet",
+        "type": "bytes20"
+      }
+    ],
+    "name": "reserveIncomingMovingFundsScript",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "resolveCanonicalWalletByNextChangeScript",
+    "outputs": [
+      {
+        "internalType": "bytes20",
+        "name": "",
+        "type": "bytes20"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "resolveCanonicalWalletByScriptHash",
+    "outputs": [
+      {
+        "internalType": "bytes20",
+        "name": "",
+        "type": "bytes20"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "depositBranchHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "resolveDepositEpoch",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "found",
+        "type": "bool"
+      },
+      {
+        "internalType": "uint32",
+        "name": "epochIndex",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "resolveMovingFundsTargetScript",
+    "outputs": [
+      {
+        "internalType": "bytes20",
+        "name": "",
+        "type": "bytes20"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "emergencyKeySetHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "revokeApprovedEmergencyKeySet",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint32",
+        "name": "cadence",
+        "type": "uint32"
+      }
+    ],
+    "name": "setDepositEpochCadence",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bool",
+        "name": "open",
+        "type": "bool"
+      }
+    ],
+    "name": "setDepositIntakeOpen",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint32",
+        "name": "gracePeriod",
+        "type": "uint32"
+      }
+    ],
+    "name": "setDepositRevealGracePeriod",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "depositor",
+        "type": "address"
+      },
+      {
+        "internalType": "bool",
+        "name": "deprecated",
+        "type": "bool"
+      }
+    ],
+    "name": "setDeprecatedDepositor",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "depositor",
+        "type": "address"
+      },
+      {
+        "internalType": "bool",
+        "name": "allowed",
+        "type": "bool"
+      }
+    ],
+    "name": "setExtraDataDepositorAllowlist",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMultisigSlasher",
+        "name": "_slasher",
+        "type": "address"
+      }
+    ],
+    "name": "setSlasher",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -432,25 +2972,232 @@
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "epochRotationEnabled",
-    "outputs": [
+    "inputs": [
       {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes20[][]",
+        "name": "slotOperatorPubKeyHashes",
+        "type": "bytes20[][]"
       }
     ],
-    "stateMutability": "view",
+    "name": "stageChangePoolBatch",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "depositRevealGracePeriod",
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes20[][]",
+        "name": "epochOperatorPubKeyHashes",
+        "type": "bytes20[][]"
+      }
+    ],
+    "name": "stageDepositEpochBatch",
     "outputs": [
       {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "uint256",
+        "name": "batchNonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes20[][]",
+        "name": "slotOperatorPubKeyHashes",
+        "type": "bytes20[][]"
+      }
+    ],
+    "name": "stageEmergencyDrainChangePoolBatch",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint256",
+            "name": "walletNonce",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint8",
+            "name": "threshold",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "operatorCount",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "csvBlocks",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint8",
+            "name": "emergencyThreshold",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "emergencyCount",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "initialMainScriptHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "emergencyKeySetHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address[]",
+            "name": "walletOperators",
+            "type": "address[]"
+          },
+          {
+            "internalType": "bytes20[]",
+            "name": "initialOperatorPubKeyHashes",
+            "type": "bytes20[]"
+          }
+        ],
+        "internalType": "struct MultisigRegistryProposals.WalletRegistrationParams",
+        "name": "params",
+        "type": "tuple"
+      }
+    ],
+    "name": "stageWalletRegistration",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "proposalHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
+    "name": "transferOwnership",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "newWotsSignerId",
+        "type": "bytes32"
+      }
+    ],
+    "name": "updateOperatorWotsSigner",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "internalType": "bytes",
+        "name": "header",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes",
+        "name": "refundTail",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "fundingScriptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "verifyDepositScriptHash",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "matched",
+        "type": "bool"
+      },
+      {
         "internalType": "uint32",
-        "name": "",
+        "name": "epochIndex",
         "type": "uint32"
       }
     ],
@@ -460,2850 +3207,151 @@
   {
     "inputs": [
       {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
         "internalType": "bytes32",
-        "name": "emergencyKeySetHash",
+        "name": "domainTag",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "payloadDigest",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint8",
+        "name": "minSignatures",
+        "type": "uint8"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint8",
+            "name": "operatorIndex",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "leafIndex",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bytes",
+            "name": "wotsSig",
+            "type": "bytes"
+          },
+          {
+            "internalType": "bytes32[]",
+            "name": "authPath",
+            "type": "bytes32[]"
+          }
+        ],
+        "internalType": "struct IMultisigWalletRegistry.WotsOperatorProof[]",
+        "name": "proofs",
+        "type": "tuple[]"
+      }
+    ],
+    "name": "verifyWalletOperatorQuorumWots",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "signerId",
         "type": "bytes32"
       }
     ],
-    "name": "getApprovedEmergencyKeySet",
+    "name": "wotsSignerIdToOperator",
     "outputs": [
       {
-        "internalType": "bool",
-        "name": "approved",
-        "type": "bool"
-      },
-      {
-        "internalType": "uint8",
-        "name": "threshold",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint8",
-        "name": "count",
-        "type": "uint8"
-      },
-      {
-        "internalType": "bytes[]",
-        "name": "pubKeys",
-        "type": "bytes[]"
+        "internalType": "address",
+        "name": "",
+        "type": "address"
       }
     ],
     "stateMutability": "view",
     "type": "function"
   },
   {
-    "type": "function",
-    "name": "DEFAULT_DEPOSIT_EPOCH_CADENCE",
     "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "DEFAULT_DEPOSIT_REVEAL_GRACE_PERIOD",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "MAX_CHANGE_POOL_BATCH_SIZE",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "TEMPLATE_V3_HASHED_CSV_EMERGENCY",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "TIMEOUT_FRAUD_CHALLENGE",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "TIMEOUT_MOVED_FUNDS_SWEEP",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "TIMEOUT_MOVING_FUNDS",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "TIMEOUT_REDEMPTION",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "activateChangePoolBatch",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "slotOperatorPubKeyHashes",
-        "type": "bytes20[][]",
-        "internalType": "bytes20[][]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "addOperator",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "wotsSignerId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "erc1271Contract",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "metadataURI",
-        "type": "string",
-        "internalType": "string"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "advanceActiveDepositEpoch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "newActiveEpochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "approveEmergencyKeySet",
-    "inputs": [
-      {
-        "name": "emergencyThreshold",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "emergencyPubKeyHashes",
-        "type": "bytes20[]",
-        "internalType": "bytes20[]"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "emergencyKeySetHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "attestAndActivateChangePoolBatch",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "signerIds",
-        "type": "bytes32[]",
-        "internalType": "bytes32[]"
-      },
-      {
-        "name": "leafIndices",
-        "type": "uint32[]",
-        "internalType": "uint32[]"
-      },
-      {
-        "name": "wotsSigs",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
-      },
-      {
-        "name": "authPaths",
-        "type": "bytes32[][]",
-        "internalType": "bytes32[][]"
-      },
-      {
-        "name": "slotOperatorPubKeyHashes",
-        "type": "bytes20[][]",
-        "internalType": "bytes20[][]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "attestProposal",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "signerId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "leafIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "wotsSig",
-        "type": "bytes",
-        "internalType": "bytes"
-      },
-      {
-        "name": "authPath",
-        "type": "bytes32[]",
-        "internalType": "bytes32[]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "attestProposalBatch",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "signerIds",
-        "type": "bytes32[]",
-        "internalType": "bytes32[]"
-      },
-      {
-        "name": "leafIndices",
-        "type": "uint32[]",
-        "internalType": "uint32[]"
-      },
-      {
-        "name": "wotsSigs",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
-      },
-      {
-        "name": "authPaths",
-        "type": "bytes32[][]",
-        "internalType": "bytes32[][]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "bridge",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "changePoolBatchNonce",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "changePoolCursor",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "changePoolLength",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "changePoolTail",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "clearIncomingMovingFundsScript",
-    "inputs": [
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "targetWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "consumeNextChangeScript",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "expectedChangeScriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "consumedSlotIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "depositEpochBatchNonce",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "depositEpochCadence",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "estimateWalletInputVBytes",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "finalizeWalletRegistration",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "getActiveDepositEpoch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "branchHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "activatedAt",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getChangePoolSlot",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "slotIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getChangePoolStatus",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "consumedCursor",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "poolTail",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "availableSlots",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "nextChangeScriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getDepositEpochCount",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getDepositEpochKeyHashes",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "threshold",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "operatorPubKeyHashes",
-        "type": "bytes20[]",
-        "internalType": "bytes20[]"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getDepositEpochPolicy",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "branchHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "activatedAt",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "active",
-        "type": "bool",
-        "internalType": "bool"
-      },
-      {
-        "name": "operatorPubKeyHashes",
-        "type": "bytes20[]",
-        "internalType": "bytes20[]"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getDepositMultisigBranch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes",
-        "internalType": "bytes"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getDepositMultisigBranchForEpoch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes",
-        "internalType": "bytes"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getIncomingMovingFundsScript",
-    "inputs": [
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "targetWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getOperatorActiveWalletCount",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getOutpointPolicy",
-    "inputs": [
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "tuple",
-        "internalType": "struct IMultisigWalletRegistry.OutpointRecord",
-        "components": [
-          {
-            "name": "canonicalWalletId",
-            "type": "bytes20",
-            "internalType": "bytes20"
-          },
-          {
-            "name": "scriptHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "poolOrEpochIndex",
-            "type": "uint32",
-            "internalType": "uint32"
-          },
-          {
-            "name": "isChangeScript",
-            "type": "bool",
-            "internalType": "bool"
-          },
-          {
-            "name": "exists",
-            "type": "bool",
-            "internalType": "bool"
-          }
-        ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getProposalStatus",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "kind",
-        "type": "uint8",
-        "internalType": "enum MultisigRegistryProposals.ProposalKind"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "attestedCount",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "requiredCount",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "executed",
-        "type": "bool",
-        "internalType": "bool"
-      },
-      {
-        "name": "expiresAt",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getUpcomingChangeScriptHashes",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "window",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "result",
-        "type": "bytes32[]",
-        "internalType": "bytes32[]"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getWalletDepositKeyHashes",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "threshold",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "operatorPubKeyHashes",
-        "type": "bytes20[]",
-        "internalType": "bytes20[]"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getWalletPolicy",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "tuple",
-        "internalType": "struct IMultisigWalletRegistry.WalletPolicy",
-        "components": [
-          {
-            "name": "threshold",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "operatorCount",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "templateVersion",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "depositTemplateVersion",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "csvBlocks",
-            "type": "uint32",
-            "internalType": "uint32"
-          },
-          {
-            "name": "emergencyThreshold",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "emergencyCount",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "registeredAt",
-            "type": "uint32",
-            "internalType": "uint32"
-          },
-          {
-            "name": "genesisScriptHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "currentScriptHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "operatorSetHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "emergencyKeySetHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "operatorPubKeyHashes",
-            "type": "bytes20[]",
-            "internalType": "bytes20[]"
-          },
-          {
-            "name": "walletOperators",
-            "type": "address[]",
-            "internalType": "address[]"
-          }
-        ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "getWalletPreviousScriptHash",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "prevScriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "rotatedAt",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "gracePeriod",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isActiveOperator",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isAllowedDepositor",
-    "inputs": [
-      {
-        "name": "depositor",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isDepositIntakeOpen",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isDeprecatedDepositor",
-    "inputs": [
-      {
-        "name": "depositor",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isEmergencyKeySetApproved",
-    "inputs": [
-      {
-        "name": "emergencyKeySetHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isEmergencyPubKeyHash",
-    "inputs": [
-      {
-        "name": "keyHash",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isExtraDataDepositorAllowed",
-    "inputs": [
-      {
-        "name": "depositor",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isHealthyMovingFundsTarget",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isOperatorKeyHashUsed",
-    "inputs": [
-      {
-        "name": "keyHash",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isProtectedMultisigScriptHash",
-    "inputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isProtectedWalletScriptHash",
-    "inputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isScriptHashUsed",
-    "inputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isWalletOperator",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "nextWalletNonce",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "onEmergencyRecoveryReceived",
-    "inputs": [
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "destinationWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "destUnfunded",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onIncomingMovingFundsReceived",
-    "inputs": [
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "targetWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onMainUtxoDirectlyAdopted",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onWalletClosed",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onWalletTerminated",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onWalletTimeout",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "reason",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "slashAmount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "outpointPolicy",
-    "inputs": [
-      {
-        "name": "outpointKey",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "tuple",
-        "internalType": "struct IMultisigWalletRegistry.OutpointRecord",
-        "components": [
-          {
-            "name": "canonicalWalletId",
-            "type": "bytes20",
-            "internalType": "bytes20"
-          },
-          {
-            "name": "scriptHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "poolOrEpochIndex",
-            "type": "uint32",
-            "internalType": "uint32"
-          },
-          {
-            "name": "isChangeScript",
-            "type": "bool",
-            "internalType": "bool"
-          },
-          {
-            "name": "exists",
-            "type": "bool",
-            "internalType": "bool"
-          }
-        ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "owner",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "peekNextChangeScript",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "purgeExpiredProposal",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "recordDepositOutpoint",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      },
-      {
-        "name": "depositScriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "depositEpochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "registeredWalletsCount",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "remainingChangeScripts",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "removeOperator",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "removeOperatorWithForce",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "force",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "renounceOwnership",
-    "inputs": [],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "requestWalletMigration",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "reserveEmergencyRecoveryScript",
-    "inputs": [
-      {
-        "name": "destinationWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "reserveIncomingMovingFundsScript",
-    "inputs": [
-      {
-        "name": "targetWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "resolveCanonicalWalletByNextChangeScript",
-    "inputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "resolveCanonicalWalletByScriptHash",
-    "inputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "resolveDepositEpoch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "depositBranchHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "found",
-        "type": "bool",
-        "internalType": "bool"
-      },
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "resolveMovingFundsTargetScript",
-    "inputs": [
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "revokeApprovedEmergencyKeySet",
-    "inputs": [
-      {
-        "name": "emergencyKeySetHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setDepositEpochCadence",
-    "inputs": [
-      {
-        "name": "cadence",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setDepositIntakeOpen",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "open",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setDepositRevealGracePeriod",
-    "inputs": [
-      {
-        "name": "gracePeriod",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setDeprecatedDepositor",
-    "inputs": [
-      {
-        "name": "depositor",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "deprecated",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setExtraDataDepositorAllowlist",
-    "inputs": [
-      {
-        "name": "depositor",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "allowed",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setSlasher",
-    "inputs": [
-      {
-        "name": "_slasher",
-        "type": "address",
-        "internalType": "contract IMultisigSlasher"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "stageChangePoolBatch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "slotOperatorPubKeyHashes",
-        "type": "bytes20[][]",
-        "internalType": "bytes20[][]"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "stageDepositEpochBatch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "epochOperatorPubKeyHashes",
-        "type": "bytes20[][]",
-        "internalType": "bytes20[][]"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "stageEmergencyDrainChangePoolBatch",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "slotOperatorPubKeyHashes",
-        "type": "bytes20[][]",
-        "internalType": "bytes20[][]"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "stageWalletRegistration",
-    "inputs": [
-      {
-        "name": "params",
-        "type": "tuple",
-        "internalType": "struct MultisigRegistryProposals.WalletRegistrationParams",
-        "components": [
-          {
-            "name": "walletNonce",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "threshold",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "operatorCount",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "csvBlocks",
-            "type": "uint32",
-            "internalType": "uint32"
-          },
-          {
-            "name": "emergencyThreshold",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "emergencyCount",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "initialMainScriptHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "emergencyKeySetHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
-          },
-          {
-            "name": "walletOperators",
-            "type": "address[]",
-            "internalType": "address[]"
-          },
-          {
-            "name": "initialOperatorPubKeyHashes",
-            "type": "bytes20[]",
-            "internalType": "bytes20[]"
-          }
-        ]
-      }
-    ],
-    "outputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "transferOwnership",
-    "inputs": [
-      {
-        "name": "newOwner",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "updateOperatorWotsSigner",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "newWotsSignerId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "verifyDepositScriptHash",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "header",
-        "type": "bytes",
-        "internalType": "bytes"
-      },
-      {
-        "name": "refundTail",
-        "type": "bytes",
-        "internalType": "bytes"
-      },
-      {
-        "name": "fundingScriptHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "matched",
-        "type": "bool",
-        "internalType": "bool"
-      },
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "internalType": "uint32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "verifyWalletOperatorQuorumWots",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "internalType": "bytes20"
-      },
-      {
-        "name": "domainTag",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "payloadDigest",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "minSignatures",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "proofs",
-        "type": "tuple[]",
-        "internalType": "struct IMultisigWalletRegistry.WotsOperatorProof[]",
-        "components": [
-          {
-            "name": "operatorIndex",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "leafIndex",
-            "type": "uint32",
-            "internalType": "uint32"
-          },
-          {
-            "name": "wotsSig",
-            "type": "bytes",
-            "internalType": "bytes"
-          },
-          {
-            "name": "authPath",
-            "type": "bytes32[]",
-            "internalType": "bytes32[]"
-          }
-        ]
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "wotsSignerIdToOperator",
-    "inputs": [
-      {
-        "name": "signerId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "wotsVerifier",
-    "inputs": [],
     "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "contract IKeccakMerkleWotsVerifier"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "event",
-    "name": "ChangePoolBatchActivated",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "startSlotIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "slotCount",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "totalPoolTail",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "ChangePoolBatchStaged",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "slotCount",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "scriptHashesHash",
-        "type": "bytes32",
-        "indexed": false,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "slotOperatorPubKeyHashes",
-        "type": "bytes20[][]",
-        "indexed": false,
-        "internalType": "bytes20[][]"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "DepositEpochBatchActivated",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "startEpochIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "epochCount",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "activeEpochIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "DepositEpochBatchStaged",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "batchNonce",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "epochCount",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "DepositEpochCadenceUpdated",
-    "inputs": [
-      {
-        "name": "cadence",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "DepositEpochRotated",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "epochIndex",
-        "type": "uint32",
-        "indexed": true,
-        "internalType": "uint32"
-      },
-      {
-        "name": "branchHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "activatedAt",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "DepositIntakeOpenUpdated",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "open",
-        "type": "bool",
-        "indexed": false,
-        "internalType": "bool"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "DepositOutpointRecorded",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "depositScriptHash",
-        "type": "bytes32",
-        "indexed": false,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "depositEpochIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "EmergencyRecoveryScriptReserved",
-    "inputs": [
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "destinationWallet",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "consumedSlotIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "IncomingMovingFundsScriptReserved",
-    "inputs": [
-      {
-        "name": "sourceWallet",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "targetWallet",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "consumedSlotIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "MainUtxoDirectlyAdoptedRecorded",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "scriptHash",
-        "type": "bytes32",
-        "indexed": false,
-        "internalType": "bytes32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "MainUtxoScriptRotated",
-    "inputs": [
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "previousScriptHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "newScriptHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "consumedSlotIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "btcTxHash",
-        "type": "bytes32",
-        "indexed": false,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "outputIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "OperatorAdded",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "wotsSignerId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "erc1271Contract",
-        "type": "address",
-        "indexed": false,
-        "internalType": "address"
-      },
-      {
-        "name": "metadataURI",
-        "type": "string",
-        "indexed": false,
-        "internalType": "string"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "OperatorWotsSignerUpdated",
-    "inputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "oldWotsSignerId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "newWotsSignerId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "OwnershipTransferred",
-    "inputs": [
-      {
-        "name": "previousOwner",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "newOwner",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "ProposalAttested",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "operator",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "signerId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "leafIndex",
-        "type": "uint32",
-        "indexed": false,
-        "internalType": "uint32"
-      },
-      {
-        "name": "attestedCount",
-        "type": "uint8",
-        "indexed": false,
-        "internalType": "uint8"
-      },
-      {
-        "name": "requiredCount",
-        "type": "uint8",
-        "indexed": false,
-        "internalType": "uint8"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "ProposalPurged",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "WalletRegistrationStaged",
-    "inputs": [
-      {
-        "name": "proposalHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "canonicalId",
-        "type": "bytes20",
-        "indexed": true,
-        "internalType": "bytes20"
-      },
-      {
-        "name": "initialMainScriptHash",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "walletNonce",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_bridge",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
-        "name": "_owner",
-        "type": "address"
-      },
       {
         "internalType": "contract IKeccakMerkleWotsVerifier",
-        "name": "_wotsVerifier",
-        "type": "address"
-      }
-    ],
-    "stateMutability": "nonpayable",
-    "type": "constructor"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "bytes32",
-        "name": "scriptHash",
-        "type": "bytes32"
-      }
-    ],
-    "name": "isChangeScriptQueued",
-    "outputs": [
-      {
-        "internalType": "bool",
         "name": "",
-        "type": "bool"
+        "type": "address"
       }
     ],
     "stateMutability": "view",
     "type": "function"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "operator",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "metadataURI",
+        "type": "string"
+      }
+    ],
+    "name": "OperatorAdded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "previousScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "newScriptHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "rotatedAt",
+        "type": "uint32"
+      }
+    ],
+    "name": "MultisigWalletEpochRotated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "enabled",
+        "type": "bool"
+      }
+    ],
+    "name": "EpochRotationEnabledUpdated",
+    "type": "event"
   }
 ]

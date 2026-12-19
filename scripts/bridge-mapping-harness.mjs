@@ -146,7 +146,7 @@ export async function createBridgeHarness({
   const Wallet = entityType(() => ({ isMultisig: false }));
   const WalletSchemeChange = entityType();
   const MultisigOperator = entityType(() => ({
-    active: false, metadataURI: "", removedAt: null, removedAtBlock: null,
+    active: false, wotsSignerId: null, erc1271Contract: null, metadataURI: "", removedAt: null, removedAtBlock: null,
   }));
   const MultisigWallet = entityType(() => ({
     isMultisig: true, epochCount: 0, timeoutCount: 0, closed: false, terminated: false,
@@ -251,6 +251,8 @@ export async function createBridgeHarness({
               getActive: () => entry.active,
               getAddedAt: () => integer(entry.addedAt ?? 0),
               getRemovedAt: () => integer(entry.removedAt ?? 0),
+              getWotsSignerId: () => entry.wotsSignerId ?? bytes(0, 32),
+              getErc1271Contract: () => entry.erc1271Contract ?? Address.zero(),
               getMetadataURI: () => entry.metadataURI ?? "",
             },
           };
@@ -266,7 +268,7 @@ export async function createBridgeHarness({
               getApproved: () => entry.approved,
               getThreshold: () => entry.threshold,
               getCount: () => entry.count,
-              getPubKeys: () => entry.pubKeys ?? [],
+              getPubKeyHashes: () => entry.pubKeyHashes ?? [],
             },
           };
         },

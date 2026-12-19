@@ -877,6 +877,8 @@ function backfillMultisigWalletRegistryState(
         let removedAt = info.getRemovedAt()
 
         operator.active = active
+        operator.wotsSignerId = info.getWotsSignerId()
+        operator.erc1271Contract = info.getErc1271Contract() as Bytes
         operator.metadataURI = info.getMetadataURI()
         if (addedAt.gt(Const.ZERO_BI)) {
             operator.addedAt = addedAt

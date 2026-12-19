@@ -134,7 +134,7 @@ function getOrCreateDepositorPolicy(
   return policy as MultisigDepositorPolicy
 }
 
-export function handleOperatorAdded(event: OperatorAdded): void {
+export function handleOperatorAdded(event: OperatorAdded1): void {
   if (!isActiveRegistry(event)) {
     return
   }
@@ -312,6 +312,8 @@ export function handleMultisigWalletRegistered(
     keySet.save()
   }
 
+  let depositIntakeOpen = templateVersion != 3
+
   let msWallet = new MultisigWallet(canonicalId)
   msWallet.canonicalId = canonicalId
   msWallet.isMultisig = true
@@ -332,7 +334,7 @@ export function handleMultisigWalletRegistered(
   msWallet.changePoolTail = 0
   msWallet.availableChangeSlots = 0
   msWallet.activeDepositEpochIndex = 0
-  msWallet.depositIntakeOpen = true
+  msWallet.depositIntakeOpen = depositIntakeOpen
   msWallet.closed = false
   msWallet.terminated = false
   msWallet.timeoutCount = 0
@@ -369,7 +371,7 @@ export function handleMultisigWalletRegistered(
   wallet.changePoolTail = 0
   wallet.availableChangeSlots = 0
   wallet.activeDepositEpochIndex = 0
-  wallet.depositIntakeOpen = true
+  wallet.depositIntakeOpen = depositIntakeOpen
   wallet.save()
 
   log.info(
@@ -583,7 +585,7 @@ export function handleMultisigWalletTerminatedNotified(
   }
 }
 
-export function handleOperatorAddedV7(event: OperatorAdded1): void {
+export function handleOperatorAddedV7(event: OperatorAdded): void {
   if (!isActiveRegistry(event)) {
     return
   }
@@ -978,7 +980,7 @@ export function handleIncomingMovingFundsScriptReserved(
     slot = ChangePoolSlot.load(targetWallet.concatI32(consumedSlotIndex))
   }
   if (slot != null) {
-    slot.status = "RESERVED_INCOMING_MOVING_FUNDS"
+    slot.status = "RESERVED_INCOMING"
     slot.reservedForSourceWallet = event.params.sourceWallet
     slot.save()
   }
@@ -1031,7 +1033,7 @@ export function handleEmergencyRecoveryScriptReserved(
     slot = ChangePoolSlot.load(destinationWallet.concatI32(consumedSlotIndex))
   }
   if (slot != null) {
-    slot.status = "RESERVED_EMERGENCY_RECOVERY"
+    slot.status = "RESERVED_EMERGENCY"
     slot.reservedForSourceWallet = event.params.sourceWallet
     slot.save()
   }
