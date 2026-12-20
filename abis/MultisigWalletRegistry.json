@@ -2231,6 +2231,25 @@
         "internalType": "bytes20",
         "name": "canonicalId",
         "type": "bytes20"
+      }
+    ],
+    "name": "isWalletEverFunded",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes20",
+        "name": "canonicalId",
+        "type": "bytes20"
       },
       {
         "internalType": "address",
