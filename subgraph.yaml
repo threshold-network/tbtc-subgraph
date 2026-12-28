@@ -13,7 +13,7 @@ dataSources:
       startBlock: 16397413
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -139,7 +139,7 @@ dataSources:
       startBlock: 16472741
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -181,7 +181,7 @@ dataSources:
       startBlock: 13042356
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Transfer
@@ -201,7 +201,7 @@ dataSources:
       startBlock: 14113768
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -235,7 +235,7 @@ dataSources:
       startBlock: 15638933
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - DkgResultSubmitted
@@ -299,7 +299,7 @@ dataSources:
       startBlock: 15638881
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BetaOperatorsAdded
@@ -334,7 +334,7 @@ dataSources:
       startBlock: 15639521
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - AuthorizationDecreaseApproved
@@ -386,7 +386,7 @@ dataSources:
       startBlock: 19413942
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Redemption
@@ -449,7 +449,7 @@ dataSources:
       startBlock: 23576205
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -477,7 +477,7 @@ dataSources:
       startBlock: 20632547
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -505,7 +505,7 @@ dataSources:
       startBlock: 21961116
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -533,7 +533,7 @@ dataSources:
       startBlock: 22842726
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -561,7 +561,7 @@ dataSources:
       startBlock: 22671770
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - Deposit
@@ -589,7 +589,7 @@ dataSources:
       startBlock: 20632547
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BridgeActivity
@@ -619,7 +619,7 @@ dataSources:
       startBlock: 21961116
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BridgeActivity
@@ -649,7 +649,7 @@ dataSources:
       startBlock: 22385228
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BridgeActivity
@@ -674,7 +674,7 @@ dataSources:
       startBlock: 22842726
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BridgeActivity
@@ -699,7 +699,7 @@ dataSources:
       startBlock: 22671770
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BridgeActivity
@@ -745,7 +745,7 @@ dataSources:
       startBlock: 13042356
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.6
+      apiVersion: 0.0.7
       language: wasm/assemblyscript
       entities:
         - BridgeActivity

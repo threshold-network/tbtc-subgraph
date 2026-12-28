@@ -7,6 +7,15 @@ const root = new URL("../", import.meta.url)
 const manifest = YAML.parse(readFileSync(new URL("subgraph.yaml", root), "utf8"))
 const normalize = (signature) => signature.replace(/\s+/g, "")
 
+test("all data sources and templates use one mapping API version", () => {
+    // Graph Node rejects a manifest that mixes mapping API versions,
+    // even when graph codegen and graph build succeed.
+    const versions = [...manifest.dataSources, ...(manifest.templates ?? [])].map(
+        ({mapping}) => mapping.apiVersion
+    )
+    assert.deepEqual([...new Set(versions)], [versions[0]], "manifest mixes mapping API versions")
+})
+
 test("receipt-enabled event handlers require mapping API 0.0.7 or later", () => {
     // Graph Node rejects receipt subscriptions on earlier mapping APIs,
     // even when graph codegen and graph build succeed.
