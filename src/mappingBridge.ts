@@ -254,7 +254,7 @@ export function handleInitialized(event: Initialized): void {
     // Both configured networks start at the proxy deployment block, including
     // Initialized(1). Later governance updates are replayed in event order.
     // Reinitializers must not reset the divisor. See docs/treasury-fee-divisor.md.
-    if (event.params.version != 1) {
+    if (event.params.version !== 1) {
         return
     }
     let state = getOrCreateBridgeState()
