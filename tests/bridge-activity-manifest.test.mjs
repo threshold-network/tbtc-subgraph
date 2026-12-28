@@ -31,6 +31,18 @@ test("receipt-enabled event handlers require mapping API 0.0.7 or later", () => 
     }
 })
 
+test("manifest data sources and configured network entries stay in step", () => {
+    const networks = JSON.parse(readFileSync(new URL("networks.json", root), "utf8"))
+    const names = manifest.dataSources.map(({name}) => name).sort()
+    for (const network of ["mainnet", "sepolia"]) {
+        assert.deepEqual(Object.keys(networks[network]).sort(), names, `${network} entries differ from data sources`)
+    }
+    for (const {name, source} of manifest.dataSources) {
+        const {address, startBlock} = source
+        assert.deepEqual({address, startBlock}, networks.mainnet[name], `${name} differs from networks.json mainnet`)
+    }
+})
+
 for (const chain of ["Arbitrum", "Base"]) {
     test(`${chain} activity subscribes to both lifecycle event eras`, () => {
         const source = manifest.dataSources.find(({name}) => name === `${chain}L1BitcoinDepositor`)

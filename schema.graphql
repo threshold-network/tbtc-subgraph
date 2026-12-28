@@ -1,3 +1,52 @@
+"User fee-rebate staking, distinct from operator TokenStaking."
+type RebateStaker @entity(immutable: false) {
+    id: Bytes!
+    stakedAmount: BigInt!
+    pendingUnstakeAmount: BigInt!
+    "Lifetime RebateReceived amounts, in satoshis (including subsequently canceled rebates)."
+    totalRebatesReceived: BigInt!
+    rebateCount: Int!
+    eventCount: Int!
+    firstStakedAt: BigInt
+    lastStakedAt: BigInt
+    events: [RebateStakingEvent!]! @derivedFrom(field: "staker")
+}
+
+enum RebateStakingEventType {
+    STAKED
+    UNSTAKE_STARTED
+    UNSTAKE_FINISHED
+    REBATE_RECEIVED
+    REBATE_CANCELED
+    TRANSFERRED_IN
+    TRANSFERRED_OUT
+}
+
+type RebateStakingEvent @entity(immutable: true) {
+    "Transaction hash + log index + staker; transfers create one record per participant."
+    id: Bytes!
+    staker: RebateStaker!
+    eventType: RebateStakingEventType!
+    "T base units for stake events; satoshis for rebates; null for cancellations."
+    amount: BigInt
+    blockNumber: BigInt!
+    timestamp: BigInt!
+    transactionHash: Bytes!
+    "Block number shifted by 32 bits plus log index, for chronological pagination."
+    sequence: BigInt!
+    requestedAt: BigInt
+}
+
+type RebateStakingStats @entity(immutable: false) {
+    id: ID!
+    totalStakers: Int!
+    activeStakers: Int!
+    "Includes pending unstaking until UnstakeFinished, matching getStake."
+    totalStaked: BigInt!
+    "Lifetime RebateReceived amounts in satoshis."
+    totalRebatesDistributed: BigInt!
+}
+
 enum DepositStatus {
     UNKNOWN
     REVEALED #-> bridge.revealDeposit() / DepositRevealed event
@@ -102,6 +151,27 @@ type Deposit @entity(immutable: false) {
     l1Sender: Bytes
     # True once a routed DepositInitialized/DepositFinalized has attached here.
     isRouted: Boolean
+
+    # --- Treasury fee context ---
+    # The deposit treasury fee divisor at this reveal's position in event order,
+    # seeded by Initialized(1) and tracked via DepositParametersUpdated.
+    # Without it, `treasuryFee: 0` is
+    # ambiguous: it means either "the protocol charged no fee at the time" or
+    # "this depositor's fee was waived", and a consumer cannot tell which.
+    #
+    #   treasuryFee 0, divisor 0    -> no fee regime; nothing was waived
+    #   treasuryFee 0, divisor > 0  -> a genuine full waiver
+    #   treasuryFee below expected  -> a partial waiver
+    #
+    # Null means neither initialization nor a parameter update has been indexed.
+    # This is deliberately distinct from a real zero, so missing history is
+    # never mistaken for "the protocol charged nothing".
+    #
+    # Mainnet switched the fee on around 2026-04-15: no deposit before that date
+    # carries a fee, and every one after is amount/500 apart from waived ones.
+    # Consumers should read this field rather than hardcode that date, which
+    # would break the next time governance changes the divisor.
+    treasuryFeeDivisorAtReveal: BigInt
 }
 
 type Redemption @entity(immutable: false) {
@@ -190,6 +260,9 @@ type Wallet @entity(immutable: false) {
 # (per Codex P2 feedback on the earlier C-1.1a iteration).
 type BridgeState @entity(immutable: false) {
     id: ID!
+    # Current value in event order. Seeded to the Bridge initializer's 2000 on
+    # Initialized(1), then updated by DepositParametersUpdated. Null until seeded.
+    depositTreasuryFeeDivisor: BigInt
     # C-2: current default scheme used by `requestNewWallet`.
     # Defaults to ECDSA at C-2 activation. Updated by
     # `handleNewWalletSchemeSet`.
@@ -229,16 +302,11 @@ type TBTCToken @entity(immutable: false){
 }
 
 enum TransactionEvent {
-    STAKED,
-    TOPUP,
-    UNSTAKE,
     AUTHORIZED_RANDOM_BEACON,
     AUTHORIZED_TBTC,
-    AUTHORIZED_UNKNOW,
     DECREASE_AUTHORIZED_RANDOM_BEACON,
     DECREASE_AUTHORIZED_TBTC,
     REGISTERED_OPERATOR,
-    BOND_OPERATOR,
     JOINED_SORTITION_POOL,
     SLASHED,
     WITHDRAW_REWARD
@@ -303,7 +371,12 @@ type Event @entity(immutable: false) {
     timestamp: BigInt!
     from: Bytes!
     to: Bytes
+    "The emitting contract; transaction.to can be a router or another contract."
+    contract: Bytes!
+    "Raw event amount: authorization units, reward units, or reported seizure amount."
     amount: BigInt!
+    "Set only for TokensSeized telemetry."
+    discrepancy: Boolean
     isRandomBeaconEvent: Boolean!
     event: TransactionEvent!
     operator: [Operator!] @derivedFrom(field: "events")
@@ -331,6 +404,7 @@ type RandomBeaconGroup @entity(immutable: false) {
     uniqueMemberCount: Int!
     "Total fault."
     misbehavedCount: Int!
+    "Sum of emitted slashing amounts; symbolic telemetry after economic slashing was retired."
     totalSlashedAmount: BigInt!
     terminated: Boolean!
 
@@ -376,31 +450,25 @@ type RelayEntry @entity(immutable: false) {
 type Operator @entity(immutable: false) {
     #Staking Provider address
     id: ID!
-    #Operator address
+    # Most recently observed registered or joined operator address.
     address: Bytes!
-    registeredOperatorAddress: Int!
-
-    "registered operator address use PreApplication"
-    isBondRegisteredOperatorAddress: Boolean!
-    "When this operator had a stake delegated to them. This is like a createdAt, and the operation also assigns the beneficiary/authorizer roles."
-    stakedAt: BigInt!
-    stakeType: Int!
+    "Application-specific operator identities, independent of token stakes."
+    randomBeaconOperator: Bytes
+    walletRegistryOperator: Bytes
+    "Timestamp of the first indexed OperatorRegistered event."
+    registeredAt: BigInt
 
     randomBeaconGroupMemberships: [RandomBeaconGroupMembership!]! @derivedFrom(field: "operator")
 
-    # The other "staker" roles.
-    owner: Bytes
-    beneficiary: Bytes
-    authorizer: Bytes
-
-    # Authorizations
+    # True when the latest reported authorization value is nonzero.
+    # A decrease request is reported immediately; these are not an eligibility check.
     randomBeaconAuthorized: Boolean!
     tBTCAuthorized: Boolean!
 
-    # Statistics
-    tBTCAuthorizedAmount: BigInt!
-    randomBeaconAuthorizedAmount: BigInt!
-    stakedAmount: BigInt!
+    "Latest reported authorization value, including decrease requests. Historical token-era units or DAO allowlist weights; not a token balance."
+    tBTCAuthorizationWeight: BigInt!
+    "Latest reported authorization value, including decrease requests; not a token balance."
+    randomBeaconAuthorizationWeight: BigInt!
 
     "Total reward withdrew"
     rewardDispensed : BigInt!
@@ -410,6 +478,7 @@ type Operator @entity(immutable: false) {
 
     "How often this operator was involved in a fault."
     misbehavedCount: Int!
+    "Sum of emitted application slashing amounts; symbolic telemetry after economic slashing was retired."
     totalSlashedAmount: BigInt!
 
     "Duration of the sortition pool rewards ban imposed on operators  who misbehaved"
@@ -442,15 +511,13 @@ Exposes some global system statistics. Only a single record with the id "current
 type StatsRecord @entity(immutable: false) {
     id: ID!
 
-    "The total number of stakers with a stake larger than 0."
-    numOperators: Int!
     numDeposits: Int!
     numRedemptions: Int!
-    numOperatorsRegisteredNode: Int!
 
-    totalTBTCAuthorizedAmount: BigInt!
-    totalRandomBeaconAuthorizedAmount: BigInt!
-    totalStaked: BigInt!
+    "Sum of operators' latest reported tBTC authorization values, not staked tokens."
+    totalTBTCAuthorizationWeight: BigInt!
+    "Sum of operators' latest reported beacon authorization values, not staked tokens."
+    totalRandomBeaconAuthorizationWeight: BigInt!
 
     "True is not pause"
     mintingStatus: Boolean!

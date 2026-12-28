@@ -10,12 +10,14 @@
     "build": "graph build",
     "build-sepolia": "graph build --network sepolia",
     "build-mainnet": "graph build --network mainnet",
+    "test": "graph test --version 0.6.0",
     "deploy-mainnet": "graph deploy tbtc-mainnet",
     "create-local": "graph create --node http://localhost:8020/ suntzu93/threshold-tbtc-goerli",
     "remove-local": "graph remove --node http://localhost:8020/ suntzu93/threshold-tbtc-goerli",
     "deploy-local": "graph deploy --node http://localhost:8020/ --ipfs http://localhost:5001 suntzu93/tbtcv2",
     "test:mappings": "graph test -v 0.6.0",
-    "test:manifests": "node --test tests/bridge-activity-manifest.test.mjs"
+    "test:manifests": "node --test tests/bridge-activity-manifest.test.mjs",
+    "check-guarded-calls": "node scripts/check-guarded-calls.mjs"
   },
   "dependencies": {
     "@graphprotocol/graph-cli": "0.98.1",
